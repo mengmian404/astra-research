@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Astra Research 3.0.1 · 开始研究</title>
+<style>
+:root{--ink:#102e35;--muted:#50666c;--green:#006954;--hair:#d5e1de;--soft:#eff7f4;--mono:"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}body{background:#f0f5f3;color:var(--ink);margin:0;font:16px/1.72 "Segoe UI","Microsoft YaHei UI",sans-serif}main{width:min(1090px,93%);margin:auto}
+a{color:#066555;text-underline-offset:4px}nav,footer,.row,.btns{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
+nav{min-height:81px;padding:14px 0}nav a{text-decoration:none;font-size:14px}.brand{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:670}svg{display:block}code,.tag,.num{font:600 14px/1.55 var(--mono)}.top{background:#113c41;border-radius:22px 22px 0 0;padding:34px 42px;color:#fff;position:relative;overflow:hidden}.top .curve{position:absolute;bottom:0;right:0;opacity:.65;max-width:35%}.tag{color:#afe4c8;letter-spacing:.079em;font-size:13px}.top p{max-width:660px;margin:8px 0 0;font-size:16px;color:#d4e8e6}.top div:not(.tag){position:relative}h1{font-size:clamp(26px,3.3vw,38px);line-height:1.32;margin:10px 0;letter-spacing:-.02em}
+.panel{border:1px solid var(--hair);background:white;border-top:none;border-radius:0 0 22px 22px;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);overflow:hidden}
+form,aside{padding:34px 39px 30px;min-width:0}aside{background:#f8faf9;border-left:1px solid var(--hair)}
+label,legend{font-size:16px;font-weight:650}input,textarea,button,select{color:inherit;font:inherit}
+textarea,input,select{background:#fff;display:block;width:100%;border:1px solid #b4cbca;border-radius:10px;padding:11px 14px;line-height:1.6;min-width:0}
+textarea{resize:vertical;min-height:104px;margin:8px 0 10px}textarea:focus,button:focus-visible,a:focus-visible,input:focus,select:focus{outline:3px solid #86c9b7;outline-offset:2px}
+button{border:1px solid var(--hair);border-radius:9px;cursor:pointer;font-weight:600;background:#fff;padding:9px 16px}button:hover{background:var(--soft);border-color:#68a99f}
+button.main{background:var(--green);color:#fff;border-color:var(--green)}button.main:hover{background:#00503e}
+.examples{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:22px}.examples button{font-size:13px;border-radius:7px;padding:5px 9px;color:#2a5555;font-weight:500;background:#f0f6f4;border-color:transparent}
+.duo{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,.92fr);gap:12px;margin:10px 0 22px}
+.duo label{display:block;font-size:14px;margin-bottom:7px}select,input{font-size:15px;min-height:48px}
+.btns{justify-content:flex-start;gap:10px}button.main,button.copy{min-height:48px}
+.note,.tiny,footer,#status,.num{font-size:13px}.tiny,.note,footer{color:var(--muted)}.note{margin:11px 0 0}
+h2{font-size:17px;margin:0 0 12px}.preview{background:var(--soft);border:1px solid #dceae5;color:#17453e;border-radius:12px;padding:15px;overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px;min-height:95px;margin-bottom:18px}
+.step{display:grid;grid-template-columns:28px minmax(0,1fr);margin:14px 0;gap:10px;line-height:1.6;font-size:14px}.num{font-weight:600;display:inline-block;color:var(--green);padding-top:2px}
+#status{margin:8px 0 0;color:#07634c;min-height:1.6em}.err{color:#9c3630!important}p{margin:0}.links{display:flex;align-items:center;flex-wrap:wrap;gap:18px}footer{padding:22px 5px 28px}.soft{color:var(--green)}.outline{border-top:1px solid var(--hair);padding-top:17px}.outline .tiny{overflow-wrap:anywhere}
+@media(min-width:801px) and (max-width:980px), (max-width:580px){.duo{grid-template-columns:repeat(2,minmax(0,1fr))}.duo>div:first-child{grid-column:1/-1}}
+@media(max-width:800px){.panel{grid-template-columns:1fr}.top,form,aside{padding:25px 22px}.top .curve{display:none}aside{border:0;border-top:1px solid var(--hair)}.brand{font-size:17px}nav{min-height:62px}.tag{font-size:11px}.btns button{flex:1;font-size:14px;padding:8px 7px}.duo{gap:9px}.duo select,.duo input{padding:9px 6px;font-size:14px}footer{gap:9px}}@media(max-width:440px){.duo{grid-template-columns:1fr 1fr}.top p{font-size:14px}.links{gap:11px}nav a{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<nav><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#0a6154"/><path d="M6 26 16 8 27 26M11 22 29 14" fill="none" stroke="#ecffed" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="14" r="3.5" fill="#a9e7bd"/></svg>Astra Research 3.0.1</div><a href="README.md">目录和用法 ↗</a></nav>
+<div class="top">
+<svg class="curve" width="380" height="208" viewBox="0 0 380 208" aria-hidden="true">
+<g fill="none" stroke="#77c2ae" opacity=".38"><path d="M0 208 Q145 171 206 82 T414 32"/><path d="M0 234 Q147 182 206 99 T414 52"/><path d="M0 267 Q145 202 206 118 T414 73"/><path d="M0 294 Q146 224 206 140 T414 94"/><path d="M0 330 Q143 243 206 162 T414 114"/><path d="M0 345 Q144 264 206 187 T414 137"/></g>
+<g fill="#bbefbe"><circle cx="206" cy="82" r="5"/><circle cx="206" cy="118" r="4"/><circle cx="206" cy="162" r="3"/></g></svg>
+<div class="tag">GPT-6.3 ASTRA　/　∞ PERSISTENT</div>
+<div><h1>这次想研究什么？</h1><p>给一个方向，自动选题和验证。完成一题继续探索，留出时间复核。</p></div>
+</div>
+<div class="panel">
+<form id="research">
+<div class="row"><label for="topic">研究方向</label><span class="tiny" id="count">0 / 600</span></div>
+<textarea id="topic" maxlength="600" rows="3" spellcheck="false" placeholder="例如，小批量解码时，量化 GEMV 的速度收益会被哪些开销抵消？" required></textarea>
+<div class="examples"><span class="tiny">试一个方向</span><button type="button" data-example="KV 缓存压缩在哪些上下文长度下可以降低首 token 延迟，同时保持答案质量？">KV 缓存</button><button type="button" data-example="小批量解码时，量化 GEMV 的速度收益会被哪些开销抵消？">量化 GEMV</button><button type="button" data-example="不同请求长度混合时，推理调度能否降低 P95 延迟而不牺牲吞吐量？">推理调度</button></div>
+<div class="duo"><div><label for="scope">做到哪一步</label><select id="scope"><option value="discover">持续选题与验证</option><option value="full">固定课题与内部稿</option><option value="search">只做选题查新</option><option value="pilot">最小验证实验</option><option value="local">仅分析本地数据</option></select></div><div><label for="venue">目标会议</label><input id="venue" value="ICML 2027" maxlength="60" autocomplete="off"></div><div><label for="duration">总时限（可选）</label><select id="duration"><option value="">不指定</option><option value="2">2 小时</option><option value="4">4 小时</option><option value="8">8 小时</option><option value="12">12 小时</option><option value="24">24 小时</option></select></div></div>
+<div class="btns"><button class="main" type="submit">在 Codex 中打开 ↗</button><button type="button" id="copy" class="copy">复制指令</button></div>
+<p class="note">打开后检查模型和 ∞ Persistent，再发送。已有研究对话时直接复制指令粘贴进去。</p>
+<p id="status" role="status"></p>
+</form>
+<aside>
+<h2>将要发送的内容</h2><div class="preview" id="preview" aria-live="polite"></div>
+<div class="step"><span class="num">01</span><span>检查已有记录。同一工作区、同题同会场默认接着做。</span></div>
+<div class="step"><span class="num">02</span><span id="how">核对原文和基线，保留失败结果，独立复算关键数字。</span></div>
+<div class="step"><span class="num">03</span><span id="end">有证据才写稿。缺数据就说明缺口和可执行的下一步。</span></div>
+<div class="outline"><p class="tiny">只在本机生成指令。此页不发消息、不上传文件，也不会替作者投稿。</p></div>
+</aside>
+</div>
+<footer><div class="links"><a href="README.md">安装说明</a><a href="skills/astra-research/references/discovery.md">选题规则</a></div><span id="budget">发现模式默认　8 批候选 · 30 次执行 · 27 条审查</span></footer>
+</main>
+<script>
+const el=x=>document.getElementById(x);
+const topic=el('topic'),venue=el('venue'),scope=el('scope'),duration=el('duration'),statusEl=el('status');
+const paths={
+ discover:['请用发现模式持续选题与验证，保留已完成的结果，到预留时段集中复核。证据充分再写内部稿，不投稿。','完成一题保留结果，接着验证候补。队列空了就继续寻找新问题。','进入预留时段后不再换题，复核各题证据，交付内部稿或报告。'],
+ full:['请固定课题，不自动换题。从查新和基线开始，证据充分时推进到内部审阅稿。','先找能推翻想法的对照，筛选候选问题，锁定验证方案。','独立复算主表。有充分证据才写稿，缺项会单独列出。'],
+ search:['这次只查新和比较最接近的方法，不运行实验、不写稿。','分别查找最近两周的更新和早期关键原文。','给出最接近的方法、可检验的差别和建议实验。'],
+ pilot:['先做最小验证实验和独立复算，列出反例和下一步，不写论文。','先试最可能推翻假设的对照，保存每次运行和失败。','核对结果与适用范围，说明是否值得继续。'],
+ local:['仅使用我允许的本地数据，离线做可复现分析，不联网、不撰写论文。','登记本地来源、字段定义、单位和数据划分。','交付复算结果，单列还需要的外部证据。']
+};
+function deadline(){return duration.value ? '\n总时限为 '+duration.value+' 小时，含准备，预留最后三分之一复核和交付。续跑沿用原起点，不重置预算。':''}
+function promptText(){return '$astra-research 研究方向：'+(topic.value.trim()||'你的问题')+'\n目标会议为 '+(venue.value.trim()||'ICML 2027')+'。'+paths[scope.value][0]+deadline()}
+function hours(t){return (t>=60?Math.floor(t/60)+' 小时':'')+(t%60?(t>=60?' ':'')+(t%60)+' 分':'')}
+function update(){
+ const h=Number(duration.value),b=h?Math.max(6,h*4):8;
+ el('budget').textContent=scope.value==='discover' ?
+    (h?'探索 '+hours(h*40)+' · 复核 '+hours(h*20)+' · ':'')+b+' 批上限 · '+(b*3+3)+' 条审查上限':
+    '按所选范围执行，时限包含准备时间';
+ el('preview').textContent=promptText();el('count').textContent=topic.value.length+' / 600';el('how').textContent=paths[scope.value][1];el('end').textContent=paths[scope.value][2];statusEl.textContent='';statusEl.className='';}
+function validate(){if(topic.value.trim())return true;statusEl.textContent='请先填写研究方向。';statusEl.className='err';topic.focus();return false}
+function workspace(){return ''}
+function link(){
+ const p=workspace();return 'codex://threads/new?prompt='+encodeURIComponent(promptText())+(p?'&path='+encodeURIComponent(p):'');
+}
+for(const input of [topic,scope,venue,duration])input.addEventListener('input',update);
+document.querySelectorAll('[data-example]').forEach(b=>b.addEventListener('click',()=>{topic.value=b.dataset.example;update();topic.focus()}));
+el('copy').addEventListener('click',async()=>{if(!validate())return;try{await navigator.clipboard.writeText(promptText());statusEl.textContent='已复制，粘贴到当前研究对话即可。'}catch(e){const rg=document.createRange();rg.selectNodeContents(el('preview'));const sel=getSelection();sel.removeAllRanges();sel.addRange(rg);statusEl.textContent='指令已选中，请按 Ctrl+C。'}});
+el('research').addEventListener('submit',e=>{e.preventDefault();if(!validate())return;const u=link();if(u.length>2000){statusEl.textContent='指令较长，请用复制指令粘贴到当前对话。';return}statusEl.textContent='如果桌面端没有打开，请点“复制指令”。';location.href=u;});
+update();
+</script>
+</body>
+</html>

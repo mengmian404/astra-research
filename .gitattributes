@@ -1,0 +1,2 @@
+# Preserve the exact bytes verified by the installer across checkouts.
+* -text

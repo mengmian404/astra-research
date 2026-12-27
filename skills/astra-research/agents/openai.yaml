@@ -1,0 +1,6 @@
+interface:
+  display_name: "Astra Research 3.0.1"
+  short_description: "给一个研究方向，持续找题、验证和换题，到复核时段再集中交付"
+  default_prompt: "用 $astra-research 持续找题、验证和复核，研究方向为"
+policy:
+  allow_implicit_invocation: true

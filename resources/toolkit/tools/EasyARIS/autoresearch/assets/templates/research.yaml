@@ -1,0 +1,31 @@
+schema_version: "1.0"
+project_id: "sample-research-project"
+title: "Untitled Research Project"
+research_request: "One-sentence Domain / Direction / Topic / Idea research goal"
+entry_mode: "domain-driven"
+mode: "review-on-demand"
+progression_mode: "adaptive"
+domain_id: "artificial-intelligence"
+direction_hint: null
+venue_id: "neurips"
+target_venue: "neurips"
+literature_search_scope: "all_venues_and_preprints"
+page_limit: 9
+mode_guides:
+  - "references/usage-modes.md"
+  - "references/domains/artificial-intelligence.md"
+  - "references/venues/artificial-intelligence/neurips.md"
+created_at: "2026-01-01T00:00:00Z"
+budgets:
+  max_rounds: 12
+  max_wall_seconds: 14400
+  max_execution_runs: 25
+  token_budget: "unknown"
+  cost_budget_usd: "unknown"
+guardrails:
+  allow_auto_submit: false
+  require_recorded_runs: true
+  require_blind_review: true
+  allow_unverified_citations: false
+  venue_restricted_literature_search: false
+  min_figure_qa_passes: 2

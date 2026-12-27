@@ -1,0 +1,15 @@
+/.venv/
+/downloads/
+/research/
+/outputs/
+/artifacts/
+/.env
+/.agents/
+/.codex/
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+runtime.json
