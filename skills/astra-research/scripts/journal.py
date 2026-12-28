@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = '3.0.1'
+VERSION = '3.1.0'
 SCHEMA = 'astra-research/1'
 KIND = ('auto', 'empirical', 'theory', 'survey')
 LOG = 'events.jsonl'
@@ -206,7 +206,7 @@ def limits(cfg,rows):
     ends={e['id']:e for e in rows if e['type']=='run'}
     spent=sum(e['seconds'] for e in ends.values())
     pending=sorted(set(starts)-set(ends))
-    used=dict(runs=len(starts),seconds=round(spent,3),rounds=sum(e['phase']=='explore' for e in starts.values()),reviews=sum(e['type']=='review' for e in rows))
+    used=dict(runs=len(starts),seconds=round(spent,3),rounds=sum(e['phase']=='explore' for e in starts.values()),reviews=sum(e['type'] in ('review','draft_review') for e in rows))
     if 'batches' in configured or any(e['type']=='batch' for e in rows):
         used['batches']=sum(e['type']=='batch' for e in rows)
         configured={'batches':max(6,configured['rounds']),**configured}
@@ -274,7 +274,7 @@ def live(rows):
     gone={e['target']for e in rows if e['type']=='resolve'}
     return [e for e in rows if e.get('id') not in gone]
 
-def summary(p,cfg,rows,deep=False):
+def summary(p,cfg,rows,deep=False,*,include_draft=True):
     from protocol import describe_focus,clock
     focus=describe_focus(rows)
     timing=clock(cfg,rows)
@@ -289,6 +289,7 @@ def summary(p,cfg,rows,deep=False):
     local_count=sum('files' in r for r in sources)
     urls=sum('url' in r for r in sources)
     reviewed=cat('review')
+    rounds=cat('draft_review')
     questions=cat('gap')
     facts=[e for e in cat('claim') if e['level']!='hypothesis']
     hist=limits(cfg,rows)
@@ -312,7 +313,8 @@ def summary(p,cfg,rows,deep=False):
         if e['level']=='literature' and not (set(e['sources'])&full):issues.append(e['id']+' 已失去原文支撑')
         if set(e['sources'])-{r['id'] for r in sources}:issues.append(e['id']+' 引用了已撤回来源')
     if not cat('ai'):todo.append('尚未记录本次 AI 用途与核验情况')
-    if not between and not here('review'):todo.append('当前问题尚无书面自查或实审记录')
+    if not between and not here('review') and (not rounds or any(e['type']=='batch' for e in rows)):
+        todo.append('当前问题尚无书面自查或实审记录')
     if timing['stage']=='delivery':todo.insert(0,'已进入预留时段，停止探索，优先确认、独立复算和交付。')
     if timing['stage']=='expired':todo.insert(0,'总时限已到，停止执行，交付已有证据和缺口。')
     if timing['stage']=='clock_error':todo.insert(0,'本机时间异常，先核对时钟。')
@@ -345,10 +347,17 @@ def summary(p,cfg,rows,deep=False):
             nextstep=route['instruction']
     if route and issues:
         route.update(action='repair',instruction=nextstep)
-    return dict(project=str(p),discovery=route,topic=cfg['topic'],venue=cfg['venue'],kind=cfg['kind'],recent_window_inclusive=recent,
+    draft=None
+    if include_draft:
+        from postdraft import progress
+        draft=progress(p,cfg,rows,timing,hist,issues,deep)
+        if draft and not (hist['pending'] or issues) and (not route or route['action'] in ('done','report')):
+            nextstep=draft['instruction']
+    return dict(project=str(p),discovery=route,postdraft=draft,topic=cfg['topic'],venue=cfg['venue'],kind=cfg['kind'],recent_window_inclusive=recent,
                 counts=dict(sources=len(sources),source_files=local_count,source_urls=urls,full_or_primary=len(full),claims_with_basis=len(facts),successful_commands=len(completed),
-                unsuccessful_commands=len(cat('run'))-len(completed),review_records=len(reviewed),events=len(rows)),
-                review_records_by_role={r:sum(e['role']==r for e in reviewed)for r in ('self','isolated','external')},
+                unsuccessful_commands=len(cat('run'))-len(completed),review_records=len(reviewed)+len(rounds),
+                research_reviews=len(reviewed),draft_reviews=len(rounds),events=len(rows)),
+                review_records_by_role={r:sum(e['role']==r for e in reviewed+rounds)for r in ('self','isolated','external')},
                 budget=hist,clock=timing,focus=focus,protocol=cfg.get('protocol',1),
                 current_question=(focus or {}).get('question',cfg['topic']),
                 current_results=dict(successful_commands=len(current_ok),claims_with_basis=sum(e['level']!='hypothesis' for e in here('claim')),
@@ -373,6 +382,11 @@ def render(p,cfg,rows):
     if state['discovery']:
         from discovery import lines_for_record
         lines[5:5]=lines_for_record(state['discovery'],rows,safe)
+    if state['postdraft']:
+        d=state['postdraft']
+        lines+=['## 成稿核查','',safe(d['instruction']),'',
+                f"研究审查 {state['counts']['research_reviews']} 条，成稿核查 {state['counts']['draft_reviews']} 轮。作者尚未签字。",'']
+        if d.get('report'):lines+=[f"[查看本版核查记录]({d['report']})",'']
     if w['deadline']:
         lines.extend([f"任务起点 {w['started_at']}。探索截至 {w['explore_until']}，总时限至 {w['deadline']}。以 status 的实时时钟为准。",''])
     c=state['counts']
@@ -393,7 +407,7 @@ def render(p,cfg,rows):
         elif tag=='run':msg=f"{r['phase']} · {r['status']} · {r['seconds']} s · {r.get('reason','')}"
         elif tag=='focus':msg=r['question'].strip()+' 选择依据为 '+r['reason']+' · '+r['path']+'/choice.json'
         elif tag=='freeze':msg='已存档计划 · '+r['question']
-        elif tag=='review':msg=r['role']+' · '+r['text']
+        elif tag in ('review','draft_review'):msg=r['role']+' · '+r['text']
         elif tag=='resolve':msg='关闭或撤回 '+r['target']+' · '+r['text']
         else:msg=r.get('text',r.get('message',''))
         if tag=='run' and r.get('recheck_of'):

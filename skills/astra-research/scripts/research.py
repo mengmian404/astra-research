@@ -83,8 +83,13 @@ def parser():
     q=project('gallery','Optional local FigGenie search using an English method brief')
     q.add_argument('--brief',required=True)
     q=project('paper','Prepare a blank local conference template on demand')
-    q=project('preflight','Offline manuscript triage. Never runs the submitted TeX')
-    q.add_argument('--tex',required=True);q.add_argument('--pdf')
+    q=project('preflight','Scan a manuscript and start evidence checks. Never runs the submitted TeX')
+    q.add_argument('--tex',default='paper/main.tex');q.add_argument('--pdf')
+    q.add_argument('--include',action='append',default=[],help='Additional project-relative attachment, repeatable')
+    q.add_argument('--focus',action='append',help='Limit the paper to a specific Qxxx, repeatable')
+    q.add_argument('--kind',choices=KIND[1:],help='Resolve an auto project to a manuscript type')
+    q=project('audit','Resume manuscript checks, or evaluate a completed evidence packet')
+    q.add_argument('--file',help='Completed project-relative JSON packet')
     return cli
 
 def collection(a):
@@ -177,10 +182,16 @@ def main():
             if a.timeout is not None:require(a.timeout>.05 and math.isfinite(a.timeout),'timeout 的单位是秒且须为正数')
             resp=execute.run(p,cfg,rows,a);bad=resp['status']!='ok'
         elif a.action=='interrupt':resp=execute.interrupt(p,cfg,rows,a.id,a.reason)
+        elif a.action in ('preflight','audit'):
+            import postdraft
+            resp=postdraft.perform(p,cfg,rows,a)
         else:
             import extras
             resp=extras.perform(p,cfg,rows,a)
         doc=render(p,cfg,rows)
+        if any(r['type']=='draft_scan' for r in rows):
+            state=summary(p,cfg,rows)
+            resp.update(postdraft=state['postdraft'],next=state['next'])
         say({**resp,'discovery':discovery.guidance(cfg,rows),'clock':protocol.clock(cfg,rows),'progress':str(doc) if doc else '已有手写记录，请查看 events.jsonl','submission':'HOLD'})
     return 4 if bad else 0
 

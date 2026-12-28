@@ -1,4 +1,4 @@
-# Astra Research 3.0.1 · 持续选题与验证
+# Astra Research 3.1.0 · 持续选题与验证
 
 ## 安装后直接开题
 
@@ -6,7 +6,18 @@ Windows 先完整解压到一个普通目录，例如 `D:\Astra`，双击 `Insta
 
 首次安装需要联网并预留约 3 GB 空间。推荐的 Windows x64 和 Python 3.12 环境需要下载约 460 MB，另装浏览器时会更多。下载和校验上万个图库文件可能花几分钟，看到 READY 再关闭窗口。安装器会访问 GitHub、PyPI、npm 官方仓库和 ICML，按需从 Playwright 获取 Chromium。它只使用这个账户的技能和独立运行目录，不改系统 Python、全局 npm 或 Codex 账号设置，不读取你的研究项目。主程序完成本地出图、图库、公式和稿件检查，最后显示 READY 才表示成功。网络失败可重试。不要只复制 skills 文件夹，图库和依赖由安装器下载。
 
-安装后新开 Codex 本地对话。列表没刷新时重启 Codex。解压目录内的 `Start.html` 是可选启动页，首次安装请先双击 `Install-Windows.cmd`。完整的 2.1 或 3.0 原版升级时直接复用已有图库、浏览器和环境，不重新下载。原主控和安装记录会备份，失败会尝试回滚。
+安装后新开 Codex 本地对话。列表没刷新时重启 Codex。解压目录内的 `Start.html` 是可选启动页，首次安装请先双击 `Install-Windows.cmd`。完整的 2.1、3.0 或 3.0.1 原版升级时直接复用已有图库、浏览器和环境，不重新下载。原主控和安装记录会备份，失败会尝试回滚。
+
+## 成稿后会自动核查哪些内容
+
+固定课题在写完可读稿后开始核查。持续选题时先保留做完的结果，到交付阶段再核查选入论文的部分。只做查新、小试或报告时不会触发。整个过程由当前研究会话执行，关闭会话不会在后台运行。恢复原项目后从已有记录接续。
+
+1. 从摘要和主表追到原始数据，核对代码路径、基线、样本划分和失败记录。复跑关键结果，用独立算法复算，再检查能推翻主张的对照和反例。
+2. 按最终贡献重新查新，逐条核对结论和原文。一位读者只看匿名稿，另一位检查证据。有条件时分开使用两个独立会话，条件不足会标明自查。理论稿侧重独立重推和反例，综述侧重检索和抽取复核。
+3. 处理意见，修订受影响的正文、图表及附录，重新编译，核查匿名、声明、复现入口和补充材料。换稿或补证会使旧结论失效。
+4. 核查记录齐全且无未结问题时，从项目的 `研究记录.md` 找到 `review/round-…/人工终审.md`。报告列出贡献、主张依据、复核方式和作者待核事项。需要修订时看 `修订清单.md`，时间或材料不足时保留缺口。
+
+你只需终审。通读本版 PDF，核实研究结论、署名、利益冲突、数据权限与 AI 参与说明，再决定是否投稿。请将决定单独保存，保留已归档的证据原件。Astra 始终保持 `HOLD`，不会代签、上传或投稿。[核查与恢复规则](skills/astra-research/references/postdraft.md)
 
 ## 持续选题
 
@@ -44,6 +55,6 @@ $astra-research 目标 ICML 2027，本科生独作。请按本机算力自选最
 
 - Windows 用户通常安装在 `%USERPROFILE%\.codex\skills`，配置了 `CODEX_HOME` 则遵循它。独立环境在技能目录旁边的 `astra-research-kit`。macOS/Linux 在解压目录运行 `python3 -I -B install.py`，使用 `~/.agents/skills`。Linux 还需系统图形库。优先使用 64 位 Windows 与 Python 3.12。本版本在 Windows x64 环境测试，其他系统和 Python 版本仅提供兼容入口。
 - 让 Codex 代操作时，可以说“请检查当前目录的 install.py，先执行 --check。未发现同名冲突后运行安装器，看到 READY 后在新工作区验证 $astra-research 的 doctor、定量图和参考图检索。不要覆盖自定义技能。”
-- 在本目录以 Python 3.10+ 运行 `install.py --check` 只查文件和冲突。`install.py --verify` 会对安装结果做完整的离线自测。正常执行 `install.py` 会安装，重复安装同版本会重新验收。旧 2.0 分享版识别成功时会备份主控，复用未变的两个技能并补齐绘图环境。2.1 或 3.0 原版离线升级不会重写其他四个技能。旧项目不强制迁移，明确接入时使用 `ideas --adopt`。自定义内容、有冲突的同名版本和重复安装都应先手动核对。
+- 在本目录以 Python 3.10+ 运行 `install.py --check` 只查文件和冲突。`install.py --verify` 会对安装结果做完整的离线自测。正常执行 `install.py` 会安装，重复安装同版本会重新验收。旧 2.0 分享版识别成功时会备份主控，复用未变的两个技能并补齐绘图环境。2.1、3.0 或 3.0.1 原版离线升级不会重写其他四个技能。旧项目不强制迁移，明确接入时使用 `ideas --adopt`。自定义内容、有冲突的同名版本和重复安装都应先手动核对。
 - 首次下载失败时请检查是否能访问上述来源。可按 `resources/sources.json` 的固定链接取得原仓库或官方样式的完整 ZIP，按清单中的文件名放入本目录的 `downloads` 子目录后重试。有文件哈希异常时先停止，重新获取可信原件。不要删除自己的技能来强行解决冲突。安装成功后可移走解压目录，保留安装包供复检。
 - 来源与原始许可保留在各自目录中。[CNS](https://github.com/daydayup-xq/cns-skills/tree/57571e39dceb30406b45a828400663949811b37e) · [FigGenie](https://github.com/Sleepy-Avacado/FigGenie-paper-diagram-skill/tree/c136a6aeefc6f6fe11fc615a5199cca57be3322a) · [Good Question](https://github.com/Rimagination/good-question) · [Good Story](https://github.com/Rimagination/good-story) · [ICML](https://icml.cc/Conferences/2027/AuthorInstructions)。本包将上游技能连接到私有虚拟环境、浏览器与公式运行时，未打包论文原图、个人账号、模型、实验项目或你的环境配置。

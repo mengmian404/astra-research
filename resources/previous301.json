@@ -1,0 +1,17 @@
+{
+  "package": "149ea7f5fcecf86baf23702862f49963abcdd20a7046414777fa465e63630cbf",
+  "core": {
+    "SKILL.md": "377d1ef97503ac3cb1aa38491ae1d80eedacd017f66ea42aac4ac1a95694e9ac",
+    "agents/openai.yaml": "3c6b296e3bf7aa785a2e63d4c6b71c5e593ce0fe667465240945c9ef33893843",
+    "references/design.md": "9de902500accf552ad9c8fa2397edf449e487014b1f12c4f3c9ea773ca33704b",
+    "references/discovery.md": "f909b007cd29935cc1fe44c99a6351ffdce351203705e17983dc2103888fdea5",
+    "references/operations.md": "defd12a892f4cbb01820a6b3eb7db981e70b20bf9e92268830fd675706da04ff",
+    "references/paper.md": "f3c85e9f920d81afc8f63e8ed410a0a50113c93ece1c119e617dd2345aac57c0",
+    "scripts/discovery.py": "63236889d5cdd42054c00e9ccfdde4fbe062c5b0be4aacc2d136414cef42e01d",
+    "scripts/execute.py": "f2c5bd57ebfd33676fd4636daf573c5723ceea1fd43836900ac1b0ab5b84c334",
+    "scripts/extras.py": "b4c7894b4f9eee967f6af5afb559ee8859f891338d48c04809b52f018dab1637",
+    "scripts/journal.py": "20a156b72347e062ec772fcb6f4a31293d7d985f8fefabf02badd1571111d1cb",
+    "scripts/protocol.py": "2acfe36d6ba84f5b9608e98bb068ab7372c471dcac42710cdb7c7480b52da66e",
+    "scripts/research.py": "9d35f55cb4cfc102d267a3fea80b855611e022273034f314143425052ddba4ee"
+  }
+}

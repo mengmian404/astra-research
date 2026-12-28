@@ -213,6 +213,10 @@ def main():
     cli('paper','--project',p)
     shutil.copyfile(OUT/'numeric.pdf',p/'paper/numeric.pdf')
     prep=cli('preflight','--project',p,'--tex','paper/main.tex','--pdf','paper/numeric.pdf')
+    follow=cli('audit','--project',p)
+    expect(prep['postdraft']['action']=='verify' and prep['postdraft']['blockers'] and len(prep['postdraft']['tasks'])==9
+           and follow['resumed'] and not follow['postdraft']['author_approved'] and follow['submission']=='HOLD',
+           'Unfinished paper routed to post-draft audit with no sign-off')
     expect(len(prep['executed'])==3 and not prep['skipped'] and prep['submission']=='HOLD','Three manuscript checks')
     state=cli('check','--project',p)
     expect(not state['integrity_issues'] and state['submission']=='HOLD','Project integrity')

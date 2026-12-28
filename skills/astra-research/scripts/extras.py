@@ -127,6 +127,10 @@ def preflight(p,cfg,rows,a):
     executed=[];skipped=[]
     for name,f in [('number_ledger',src),('slop_lint',src),('pdf_hidden_text',pdf)]:
         if f is None:continue
+        from protocol import clock
+        if clock(cfg,rows)['stage'] in ('clock_error','expired'):
+            skipped.append(name+' 因时限或时钟异常跳过')
+            continue
         script=tools/(name+'.py')
         if not script.exists():skipped.append(name+' 未安装');continue
         try:
@@ -147,8 +151,9 @@ def preflight(p,cfg,rows,a):
 def perform(p,cfg,rows,a):
     if a.action=='gallery':result=gallery(p,a.brief)
     elif a.action=='paper':result=paper(p,cfg)
-    else:result=preflight(p,cfg,rows,a)
-    label={'gallery':'参考图候选','paper':'稿件模板','preflight':'本地静态初筛'}[a.action]
-    where=Path(result.get('report') or result.get('sheet') or result.get('paper')).relative_to(p).as_posix()
-    add(p,cfg,rows,dict(type='artifact',text=label+' · '+where))
+    else:raise ValueError('未知工具')
+    label={'gallery':'参考图候选','paper':'稿件模板'}[a.action]
+    where=Path(result.get('sheet') or result.get('paper')).relative_to(p).as_posix()
+    extra={'template':sha(inside(p,where))} if 'main.tex' in result.get('created',[]) else {}
+    add(p,cfg,rows,dict(type='artifact',text=label+' · '+where,**extra))
     return result
