@@ -7,7 +7,7 @@ from postdraft import clean
 from protocol import clock
 from quality import last_agreement, raw_path
 
-DEPENDENCIES={'run','run_start','freeze','source','claim','resolve','gap','verdict','focus','batch'}
+DEPENDENCIES={'run','run_start','freeze','source','claim','resolve','gap','verdict','focus','batch','cards','blind','value'}
 
 
 def basis(rows):
@@ -74,6 +74,24 @@ def brief(p,cfg,rows,data):
         elif cfg.get('paper_workflow'):blockers.append('缺少预先冻结的指标与对照记录')
         for item in ck['agreement']['metrics']:
             lines+=['  - '+clean(f"{co['id']} / {ck['id']} · {item['keys']} · {item['confirmed']} / {item['recounted']} {item['unit']}")]
+    if cfg.get('checks_version'):
+        from direction import state as direction_state
+        for track in tracks:
+            d=direction_state(cfg,rows,track)
+            if d['action']!='ready':blockers.append('先完成本题的匿名对照与价值复核 · '+d['action'])
+            if d['decision']=='narrow' and decision=='write':blockers.append('实验中已收窄贡献，应按实际边界 narrow')
+            lines+=['','## 研究问题与实验选择','',clean(d['original']),
+                    '','初判　'+clean(d['role'] or '无可比工作')+' · '+clean(d['probe'] or '未登记反例'),
+                    '','开发阶段剩余贡献　'+clean(d['remaining'] or '待核实')]
+            if kind=='empirical':
+                co=next((e for e in reversed(events) if e['type']=='run' and e.get('focus_id')==track
+                        and e['phase']=='confirm' and e['status']=='ok'),None)
+                if not co:continue
+                audit=ids[co['plan']]['audit']
+                if d['value']!=audit['direction']['value']:blockers.append('最终研究判断与冻结版本不符')
+                trace=co['trace']
+                lines+=['','双方搜索机会　'+clean(audit['search_trials'])+' · 未核实运行　'+clean(audit['effort']['unknown']),
+                        '','生效开关　'+clean(trace['resolved'])+' · 运行时可见范围　'+clean(trace['visibility'])]
     if any(r['type']=='batch' for r in rows):
         finished={r.get('focus_id') for r in rows if r['type']=='verdict' and r['outcome']=='finish'}
         if set(tracks)-finished:blockers.append('候选尚未完成复核')

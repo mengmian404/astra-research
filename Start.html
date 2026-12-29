@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Astra Research 3.4.0 · 开始研究</title>
+<title>Astra Research 3.5.0 · 开始研究</title>
 <style>
 :root{--ink:#102e35;--muted:#50666c;--green:#006954;--hair:#d5e1de;--soft:#eff7f4;--mono:"Cascadia Mono",Consolas,monospace}
 *{box-sizing:border-box}body{background:#f0f5f3;color:var(--ink);margin:0;font:16px/1.72 "Segoe UI","Microsoft YaHei UI",sans-serif}main{width:min(1090px,93%);margin:auto}
@@ -31,7 +31,7 @@ h2{font-size:17px;margin:0 0 12px}.preview{background:var(--soft);border:1px sol
 </head>
 <body>
 <main>
-<nav><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#0a6154"/><path d="M6 26 16 8 27 26M11 22 29 14" fill="none" stroke="#ecffed" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="14" r="3.5" fill="#a9e7bd"/></svg>Astra Research 3.4.0</div><a href="README.md">目录和用法 ↗</a></nav>
+<nav><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#0a6154"/><path d="M6 26 16 8 27 26M11 22 29 14" fill="none" stroke="#ecffed" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="14" r="3.5" fill="#a9e7bd"/></svg>Astra Research 3.5.0</div><a href="README.md">目录和用法 ↗</a></nav>
 <div class="top">
 <svg class="curve" width="380" height="208" viewBox="0 0 380 208" aria-hidden="true">
 <g fill="none" stroke="#77c2ae" opacity=".38"><path d="M0 208 Q145 171 206 82 T414 32"/><path d="M0 234 Q147 182 206 99 T414 52"/><path d="M0 267 Q145 202 206 118 T414 73"/><path d="M0 294 Q146 224 206 140 T414 94"/><path d="M0 330 Q143 243 206 162 T414 114"/><path d="M0 345 Q144 264 206 187 T414 137"/></g>
@@ -63,8 +63,8 @@ h2{font-size:17px;margin:0 0 12px}.preview{background:var(--soft);border:1px sol
 const el=x=>document.getElementById(x);
 const topic=el('topic'),venue=el('venue'),scope=el('scope'),duration=el('duration'),statusEl=el('status');
 const paths={
- discover:['请用发现模式持续选题与验证，保留已完成的结果，到预留时段集中复核。证据充分再写内部稿。启用完整论文流程，实验前核对基线、样本和评测器，写稿前核实贡献。成稿后按九项核查和十二类问题做限时盲读、匿名全文审查与证据复核，自动合并意见、改稿、重编和复查。仅剩风格偏好就停笔，最后交我人工终审，不投稿。','完成一题保留结果，接着验证候补。队列空了就继续寻找新问题。','预留时段停止换题，成稿后核查和修订，交你终审。'],
- full:['请固定课题，不自动换题。从查新和基线开始，证据充分时写内部稿。启用完整论文流程，实验前核对基线、样本和评测器，写稿前核实贡献。成稿后按九项核查和十二类问题做限时盲读、匿名全文审查与证据复核，自动合并意见、改稿、重编和复查。仅剩风格偏好就停笔，最后交我人工终审，不投稿。','先找能推翻想法的对照，筛选候选问题，锁定验证方案。','复算主表，核对引用与匿名稿。缺证列明，修订后交你终审。'],
+ discover:['请用发现模式持续选题与验证，保留已完成的结果，到预留时段集中复核。证据充分再写内部稿。启用完整论文流程。先匿名比较研究问题，加大投入前复核价值。实证实验检查实际配置、完整搜索历史、样本内容和逐例复算。成稿后在九项核查内完成限时盲读、全文审查和证据复核，从最终匿名包重跑主表。发现问题自动修正、重编和复查，缺证说明边界，最后交我人工终审，不投稿。','完成一题保留结果，接着验证候补。队列空了就继续寻找新问题。','预留时段停止换题，成稿后核查和修订，交你终审。'],
+ full:['请固定课题，不自动换题。从查新和基线开始，证据充分时写内部稿。启用完整论文流程。先匿名比较研究问题，加大投入前复核价值。实证实验检查实际配置、完整搜索历史、样本内容和逐例复算。成稿后在九项核查内完成限时盲读、全文审查和证据复核，从最终匿名包重跑主表。发现问题自动修正、重编和复查，缺证说明边界，最后交我人工终审，不投稿。','先找能推翻想法的对照，筛选候选问题，锁定验证方案。','复算主表，核对引用与匿名稿。缺证列明，修订后交你终审。'],
  search:['这次只查新和比较最接近的方法，不运行实验、不写稿。','分别查找最近两周的更新和早期关键原文。','给出最接近的方法、可检验的差别和建议实验。'],
  pilot:['先做最小验证实验和独立复算，列出反例和下一步，不写论文。','先试最可能推翻假设的对照，保存每次运行和失败。','核对结果与适用范围，说明是否值得继续。'],
  local:['仅使用我允许的本地数据，离线做可复现分析，不联网、不撰写论文。','登记本地来源、字段定义、单位和数据划分。','交付复算结果，单列还需要的外部证据。']

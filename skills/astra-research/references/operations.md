@@ -1,5 +1,7 @@
 # 在研究目录保留可复核的证据
 
+`checks_version=1` 时按[分阶段核查](checkpoints.md)调用 direction、run --effort、run --scale 和 preflight --reproduce。发现阶段在原最后两次确认与复算外再为匿名包预留一次执行。Z 编号对应匿名包重跑，计入原有次数和秒数，重用同一份成功证据不二次扣费。
+
 新论文项目在 start 加 `--paper-workflow`，在本页基础流程上执行[实验自检、指标冻结与贡献审查](quality.md)。下面的参数序列描述基本机制，论文流程在 freeze 前另需自检与 audit，使用本次运行的真实编号。
 
 以下 `CLI` 代表 `& $python -B $cli`，`$p` 是 start 返回的绝对路径。命令参数中的研究文件使用项目内相对路径。`record --file` 和 `start --topic-file` 的输入文件按当前工作目录解释。写文件用 UTF-8。只选本次需要的操作。

@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = '3.4.0'
+VERSION = '3.5.0'
 SCHEMA = 'astra-research/1'
 KIND = ('auto', 'empirical', 'theory', 'survey')
 LOG = 'events.jsonl'
@@ -83,7 +83,9 @@ def changes(p,record):
     found=[]
     for fn,value in record.items():
         try:
-            if sha(inside(p,fn))!=value:found.append(fn)
+            # Empty package markers can be imported dependencies. Never relax evidence() at intake.
+            source=inside(p,fn,exists=False)
+            if not source.is_file() or sha(source)!=value:found.append(fn)
         except (ValueError,OSError):found.append(fn)
     return found
 
@@ -187,7 +189,7 @@ def workspace(base,topic,venue,kind,budget,force=False,*,started_at=None,wall_se
             from discovery import sized_budget
             chosen_limits=sized_budget(timebox,budget,keep_going)
         cfg=dict(schema=SCHEMA,version=VERSION,protocol=3,mode=mode,created=now(),key=key,topic=title,venue=venue,kind=kind,budget=chosen_limits,window=timebox)
-        if paper_workflow:cfg['paper_workflow']=True
+        if paper_workflow:cfg.update(paper_workflow=True,checks_version=1)
         if mode=='discover':cfg['until_reserve']=keep_going
         temp=inside(base,'.init-'+uuid.uuid4().hex[:12],exists=False)
         temp.mkdir()
@@ -203,8 +205,8 @@ def workspace(base,topic,venue,kind,budget,force=False,*,started_at=None,wall_se
 
 def limits(cfg,rows):
     configured=next((e['budget'] for e in reversed(rows)if e['type']=='limits'),cfg['budget'])
-    starts={e['id']:e for e in rows if e['type']=='run_start'}
-    ends={e['id']:e for e in rows if e['type']=='run'}
+    starts={e['id']:e for e in rows if e['type'] in ('run_start','package_start')}
+    ends={e['id']:e for e in rows if e['type'] in ('run','package_end')}
     spent=sum(e['seconds'] for e in ends.values())
     pending=sorted(set(starts)-set(ends))
     used=dict(runs=len(starts),seconds=round(spent,3),rounds=sum(e['phase']=='explore' for e in starts.values()),reviews=sum(e['type'] in ('review','draft_review') for e in rows))
@@ -371,7 +373,13 @@ def summary(p,cfg,rows,deep=False,*,include_draft=True):
             nextstep='贡献审查暂缓写稿，先处理记录的缺口或交付已有证据。'
         elif brief['current'] and not draft:
             nextstep='依贡献审查限定的范围写稿，编译后立即启动 preflight 和 audit。'
-    return dict(project=str(p),discovery=route,postdraft=draft,topic=cfg['topic'],venue=cfg['venue'],kind=cfg['kind'],recent_window_inclusive=recent,
+    from direction import state as direction_state
+    decision=direction_state(cfg,rows)
+    if decision and eligible and not co and not draft and not brief['current'] and not route:
+        if decision['action']!='ready' and full:
+            nextstep=decision['instruction']
+    return dict(project=str(p),direction=decision,checks_version=cfg.get('checks_version'),discovery=route,postdraft=draft,
+                topic=cfg['topic'],venue=cfg['venue'],kind=cfg['kind'],recent_window_inclusive=recent,
                 planning=planning(cfg,rows,timing,hist),brief=brief,reconciliation=rec,paper_workflow=bool(cfg.get('paper_workflow')),
                 counts=dict(sources=len(sources),source_files=local_count,source_urls=urls,full_or_primary=len(full),claims_with_basis=len(facts),successful_commands=len(completed),
                 unsuccessful_commands=len(cat('run'))-len(completed),review_records=len(reviewed)+len(rounds),
@@ -428,6 +436,9 @@ def render(p,cfg,rows):
         if tag=='run_start':
             if r['id'] not in b['pending']:continue
             msg='执行尚无结束记录 · '+r['phase']
+        elif tag=='cards':msg='匿名对照 · '+r['source']+' · '+('已生成换序卡片' if r['comparable'] else r['counterexample'])
+        elif tag=='blind':msg='锁定初判 · '+r['role']+' · '+r['reason']+' · '+r['probe']
+        elif tag=='value':msg='研究价值 · '+r['decision']+' · '+r['remaining']+' · '+r['next']
         elif tag=='source':msg=f"{r['title']} ({r['depth']}) · {r['locator']} · {r['finding']}"
         elif tag=='claim':msg=f"{r['level']} · {r['text']}"
         elif tag=='run':msg=f"{r['phase']} · {r['status']} · {r['seconds']} s · {r.get('reason','')}"

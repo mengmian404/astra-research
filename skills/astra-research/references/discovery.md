@@ -65,7 +65,9 @@
 - 运行失败、超时、指标缺失或不可用时停止，读 `trials` 和原始文件，修复后用 `run --phase explore` 重新登记，再 `judge`。不把故障算进淘汰。若输出自带 `astra_signal` 对象，字段与下述 signal 相同，进入异常记录。
 - 接力结束后再读 `discovery`。仍是 `screen` 就继续查看下一份脚本；`generate` 立即查找下一批。不得通过重建项目、改阶段或重复运行已见保留集来延长探索。
 
-## 3. challenge 时作出可追溯裁决
+## 3. direction 和 challenge 时作出可追溯裁决
+
+3.5 新论文项目收到 direction 时按[分阶段说明](checkpoints.md)自动完成匿名换序比较和下一次检验的价值判断，再返回 before 所指的原步骤。只有已确认的条件、证据或决策改变时才复核相应部分。不能区分两种解释就换检验或 park。保持原来的选题队列，额外留一次本地执行给最终匿名包。
 
 核对实际输出、强基线、最简单替代解释和反例。写项目内 JSON，用 `judge --project $p --file judgement01.json`。`idea` 必须是当前编号。依据可为本题 `run`、本地 `files` 或已登记 `sources`，至少一种。
 

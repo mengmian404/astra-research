@@ -68,6 +68,8 @@ def parser():
     q.add_argument('--file',required=True)
     q=project('focus','Choose or pivot among falsifiable questions inside the same project and budget')
     q.add_argument('--file',required=True,help='Project-relative JSON with options, selected, reason')
+    q=project('direction','Blind comparison, then record the value of the next experiment')
+    q.add_argument('--file',required=True)
     q=project('freeze','Archive an empirical evaluation plan and the identities of its inputs')
     q.add_argument('--plan',required=True,help='JSON path inside project')
     q=project('run','Execute a reviewed local Python entry point once with a time limit')
@@ -76,6 +78,8 @@ def parser():
     q.add_argument('--phase',choices=['baseline','explore','confirm','check'],required=True)
     q.add_argument('--plan');q.add_argument('--result',default='result.json')
     q.add_argument('--timeout',type=float,default=None)
+    q.add_argument('--effort',help='Predeclare family, purpose and parent of a development run')
+    q.add_argument('--scale',action='store_true',help='Require a current continuation decision before a costly experiment')
     q.add_argument('args',nargs=argparse.REMAINDER)
     q=project('interrupt','After verifying the process exited, close an orphaned event as interrupted')
     q.add_argument('--id',required=True);q.add_argument('--reason',required=True)
@@ -86,6 +90,7 @@ def parser():
     q=project('paper','Prepare a blank local conference template on demand')
     q=project('preflight','Scan a manuscript and start evidence checks. Never runs the submitted TeX')
     q.add_argument('--tex',default='paper/main.tex');q.add_argument('--pdf')
+    q.add_argument('--reproduce',help='Run a reviewed, digest-pinned local ZIP recipe in a fresh directory (empirical papers)')
     q.add_argument('--include',action='append',default=[],help='Additional project-relative attachment, repeatable')
     q.add_argument('--focus',action='append',help='Limit the paper to a specific Qxxx, repeatable')
     q.add_argument('--kind',choices=KIND[1:],help='Resolve an auto project to a manuscript type')
@@ -188,6 +193,9 @@ def main():
             from journal import load
             resp=discovery.record_verdict(p,cfg,rows,load(inside(p,a.file)))
         elif a.action=='focus':resp=protocol.focus(p,cfg,rows,a.file)
+        elif a.action=='direction':
+            import direction
+            resp=direction.submit(p,cfg,rows,a.file)
         elif a.action=='freeze':resp=execute.freeze(p,cfg,rows,a.plan)
         elif a.action=='run':
             if a.timeout is not None:require(a.timeout>.05 and math.isfinite(a.timeout),'timeout 的单位是秒且须为正数')
@@ -203,6 +211,9 @@ def main():
             import extras
             resp=extras.perform(p,cfg,rows,a)
         doc=render(p,cfg,rows)
+        if cfg.get('checks_version'):
+            from direction import state as direction_state
+            resp.update(direction=direction_state(cfg,rows))
         if any(r['type']=='draft_scan' for r in rows):
             state=summary(p,cfg,rows)
             resp.update(postdraft=state['postdraft'],next=state['next'])

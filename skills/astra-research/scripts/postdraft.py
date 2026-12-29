@@ -7,6 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import extras
+import delivery
 import manuscript
 import perspectives
 import revisions
@@ -42,7 +43,7 @@ STEPS = {
     'human_review': '自动核查记录已齐，交给作者人工终审。停止在此，不签字、不上传、不投稿。',
 }
 RESEARCH = {'run', 'run_start', 'freeze', 'claim', 'source', 'gap', 'resolve', 'ai',
-            'focus', 'batch', 'verdict', 'review', 'resume_queue','brief'}
+            'focus', 'batch', 'verdict', 'review', 'resume_queue','brief','cards','blind','value'}
 INCLUDES = {'.tex', '.bib', '.bbl', '.sty', '.cls', '.bst', '.pdf', '.png', '.eps',
             '.jpg', '.jpeg', '.svg', '.zip', '.csv', '.json', '.tsv', '.py', '.md'}
 
@@ -57,6 +58,9 @@ def latest(rows):
 
 def inputs(p, options):
     names = [options['tex'], *options['include']]
+    if options.get('reproduce'):
+        file=options['reproduce']
+        names.extend([file,delivery.parse(p,file)['archive']])
     if options['pdf']:
         names.append(options['pdf'])
     src = inside(p, options['tex'])
@@ -125,6 +129,9 @@ def progress(p, cfg, rows, tm, budget, issues, deep):
                    inventory=scan['inventory'], tasks=scan['tasks'], reader=scan['reader'],
                    report=current['report'], blockers=current['blockers'], alerts=scan['alerts'],
                    snapshot_current=stage!='repair' and not changed)
+        if scan.get('package_test'):
+            out['package_test']=scan['package_test']
+            if changed:out['package_test']=dict(scan['package_test'],stale=True)
         if scan.get('format'):
             out.update(point_counts=scan['point_counts'],diff=scan.get('diff'))
         if scan.get('skim'):
@@ -147,8 +154,10 @@ def paths(p, args, cfg):
         pdf=None
     kind=args.kind or ('empirical' if cfg['kind']=='auto' else cfg['kind'])
     require(cfg['kind'] in ('auto',kind),'不能通过修改成稿类型跳过本课题的验证要求')
+    spec=getattr(args,'reproduce',None)
+    require(not spec or cfg.get('checks_version') and kind=='empirical','仅新增实证论文项目支持自动复跑匿名包')
     return dict(tex=tex.relative_to(p).as_posix(),pdf=pdf.relative_to(p).as_posix() if pdf else None,
-                include=args.include,kind=kind,focus=args.focus)
+                include=args.include,kind=kind,focus=args.focus,**({'reproduce':spec} if spec else {}))
 
 
 def pdf_info(file, blockers, warnings):
@@ -312,6 +321,7 @@ def report(info,ident,blockers,packet=None,results=(),review=None):
            '','## 需要先处理','']
     outstanding=blockers or (['等待限时盲读、匿名全文意见和证据复核'] if not packet else ['已登记的检查未留下阻断项，仍需作者判断。'])
     lines.extend('- '+clean(x) for x in outstanding)
+    lines+=delivery.report(info,clean)
     if info.get('diff'):
         lines+=['','本轮源稿差异　'+clean(info['diff'])]
     for key,q in info['questions'].items():
@@ -361,13 +371,14 @@ def report(info,ident,blockers,packet=None,results=(),review=None):
     return '\n'.join(lines)
 
 
-def begin(p,cfg,rows,opts):
+def begin(p,cfg,rows,opts,*,execute=False):
     before=inputs(p,opts)
     prev=latest(rows)
     require(not revisions.needs_build(p,prev,opts,before),STEPS['rebuild'])
     triage=extras.preflight(p,cfg,rows,SimpleNamespace(**opts))
     out=Path(triage['report']).parent
     docs,uses,info=inventory(p,cfg,rows,opts,before,triage)
+    delivery.integrate(p,cfg,rows,info,execute)
     require(before==inputs(p,opts),'成稿在核查期间发生变化，需重新执行')
     ident='M%03d'%(1+sum(r['type']=='draft_scan' for r in rows))
     def rel(name):
@@ -397,6 +408,7 @@ def begin(p,cfg,rows,opts):
         format=manuscript.FORMAT,point_counts=counts,diff=info.get('diff'),
         pdf_stamp=inside(p,opts['pdf']).stat().st_mtime_ns if opts['pdf'] else 0,
         options=opts,draft=before,basis=basis(rows),inventory=rel('inventory.json'),files=files,
+        package_test=info.get('package_test'),
         packet=rel('packet.json'),reader=rel('reader.md'),skim=rel('skim.md'),report=rel('核查进度.md'),
         blockers=info['blockers'],alerts=info['alerts'],tasks=tasks))
     return triage
@@ -645,4 +657,4 @@ def perform(p,cfg,rows,args):
             dict(tex='paper/main.tex',pdf=None,include=[],kind=None,focus=None)))
         if args.pdf and args.pdf==Path(args.tex).with_suffix('.pdf').as_posix() and not inside(p,args.pdf,exists=False).exists():
             args.pdf=None
-    return begin(p,cfg,rows,paths(p,args,cfg))
+    return begin(p,cfg,rows,paths(p,args,cfg),execute=getattr(args,'action',None)=='preflight')

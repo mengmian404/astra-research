@@ -5,6 +5,7 @@ import json
 import math
 import re
 import statistics
+import assurance
 import unicodedata
 from decimal import Decimal, localcontext
 from pathlib import Path
@@ -46,7 +47,8 @@ def identity(value):
     return unicodedata.normalize('NFKC',str(value).strip())
 
 
-def identities(p,names,keys,*,strict=False):
+def identities(p,names,keys,*,strict=False,near=None):
+    contents=set();lineages=set();missing=0
     ids,groups,rows=set(),set(),set()
     covered=[];opaque=[];duplicates=0
     for name in sorted(set(names)):
@@ -67,6 +69,12 @@ def identities(p,names,keys,*,strict=False):
                 # Align simple rows across formats. Never persist identifiers, labels or sample text.
                 if len(row)>1:
                     rows.add(obj_hash({k:str(v).strip() for k,v in row.items()}))
+                if near is not None:
+                    sig=assurance.signature(row,keys,strict,near)
+                    if sig:contents.add(sig)
+                    else:missing+=1
+                    src=keys.get('lineage')
+                    if src and src in row:lineages.add(obj_hash(identity(row[src])))
                 key=keys.get('id') or next((s for s in IDS if s in row),None)
                 if key and key in row:
                     ident=obj_hash(identity(row[key]))
@@ -88,14 +96,17 @@ def identities(p,names,keys,*,strict=False):
         else:
             opaque.append(name)
             require(not strict,'划分清单需要完整的样本 ID 列 · '+name)
-    return (ids,groups,rows),dict(indexed=covered,unindexed=opaque,samples=len(ids),groups=len(groups),repeated_ids=duplicates)
+    meta=dict(indexed=covered,unindexed=opaque,samples=len(ids),groups=len(groups),repeated_ids=duplicates)
+    if near is not None:
+        meta.update(content_units=len(contents),missing_content=missing,original_sources=len(lineages))
+        return (ids,groups,rows,contents,lineages),meta
+    return (ids,groups,rows),meta
 
 
-def split_check(p,rows,names,keys=None,*,full=False,reverse=False):
+def split_check(p,rows,names,keys=None,*,full=False,reverse=False,enhanced=False):
     """Compare sealed identities with development and other reserved inputs, in either order."""
     if keys is None:keys={}
-    require(isinstance(keys,dict) and set(keys)<={'id','group'},'split_keys 使用 id 和可选 group')
-    keys={k:text(v,k,128).strip().casefold() for k,v in keys.items()}
+    keys=assurance.split_keys(keys)
     prior={}
     if reverse:
         for e in rows:
@@ -112,9 +123,14 @@ def split_check(p,rows,names,keys=None,*,full=False,reverse=False):
     if reverse and not prior:
         return {}
     require(not changes(p,prior),'既往数据发生变化，先恢复材料再查重')
-    current,info=identities(p,names,keys,strict=full)
-    past,other=identities(p,prior,keys)
-    overlaps={k:len(a&b) for k,a,b in zip(('sample_id','group','row'),current,past)}
+    left,right=({},{}) if enhanced else (None,None)
+    current,info=identities(p,names,keys,strict=full,near=left)
+    past,other=identities(p,prior,keys,near=right)
+    overlaps={k:len(a&b) for k,a,b in zip(('sample_id','group','row','content','lineage'),current,past)}
+    if enhanced:
+        info['near']=assurance.candidates(left,right)
+        info['coverage']='partial' if (info['missing_content'] or other['missing_content'] or
+            other['unindexed'] or not current[3] or not past[3]) else 'indexed'
     require(not any(overlaps.values()),'确认样本、分组或逐行内容重合 · '+str(overlaps))
     info.update(against=other,overlap=overlaps,keys=keys)
     if full:
@@ -210,14 +226,15 @@ def assess(p,cfg,rows,plan,focus):
         settings.append(e)
     b,m=settings
     require(audit['scope'] in ('matched','separate'),'选择 matched 或 separate')
-    keys={k:v.strip().casefold() for k,v in (plan.get('split_keys') or {}).items()}
+    keys=assurance.split_keys(plan.get('split_keys'))
     indexes=[]
     for measure in (br,mr):
         files=starts[measure['id']]['inputs']
         idx,meta=identities(p,files,keys,strict=True)
         require(idx[0] and not meta['repeated_ids'],'基线和方法均需登记无重复的开发样本清单')
         indexes.append(idx)
-    same=b['conditions']==m['conditions'] and b['trials']==m['trials'] and indexes[0]==indexes[1]
+    same=(b['conditions']==m['conditions'] and indexes[0]==indexes[1]
+          and (bool(cfg.get('checks_version')) or b['trials']==m['trials']))
     if audit['scope']=='matched':
         require(same,'双方样本、条件或调参次数不同，先补齐公平对照或用 separate 分开报告')
     stats=audit['precision']
@@ -237,9 +254,19 @@ def assess(p,cfg,rows,plan,focus):
     require(isinstance(metrics,list) and metrics,'请预先登记主要指标')
     for spec in metrics:metric_spec(spec)
     require(len({tuple(s['keys']) for s in metrics})==len(metrics),'主指标路径重复')
+    extra={}
+    if cfg.get('checks_version'):
+        ledger=assurance.effort(p,rows,focus,audit)
+        one,two=ledger['trials']
+        same=same and not ledger['unknown'] and one==two
+        if audit['scope']=='matched':
+            require(same,'完整搜索历史不等或缺记录 · '+str(ledger['trials'])+' · 未知 '+str(ledger['unknown'])+
+                    '。补齐开发对照后重查，无法匹配则 separate 收窄结论')
+        extra.update(effort=ledger,items=assurance.item_rule(plan))
     return dict(source=audit['source'],delta=audit['delta'],alternative=audit['alternative'],
                 controls=controls,baseline=br['id'],method=mr['id'],scope=audit['scope'],
-                search_trials=[b['trials'],m['trials']],matched=same,precision=precision,metrics=metrics)
+                search_trials=extra['effort']['trials'] if extra else [b['trials'],m['trials']],
+                matched=same,precision=precision,metrics=metrics,**extra)
 
 
 def implicit(a,b):
@@ -282,8 +309,16 @@ def reconcile(p,rows,start,result,focus):
         for m in specs:
             av=field(a,m['keys']);bv=field(b,m['check_keys'])
             details.append(dict(**m,confirmed=av,recounted=bv,matched=close(av,bv,m)))
-        return dict(**pair,status='match' if all(x['matched'] for x in details) else 'mismatch',
-                    metrics=details,predeclared=bool(rules))
+        status='match' if all(x['matched'] for x in details) else 'mismatch'
+        result=dict(**pair,status=status,metrics=details,predeclared=bool(rules))
+        if 'items' in rules:
+            result['aggregate']=status
+            try:
+                result['items']=assurance.paired(p,plan,a,b)
+            except (ValueError,TypeError,OSError,OverflowError,KeyError) as exc:
+                result['items']=dict(status='unverified',reason=str(exc)[:350])
+            if status=='match':result['status']=result['items']['status']
+        return result
     except (ValueError,TypeError,OSError,OverflowError,KeyError) as exc:
         return dict(**pair,status='unverified',reason=str(exc)[:350])
 
@@ -295,7 +330,8 @@ def last_agreement(branch,co):
     for r in reversed(checks):
         a=r.get('agreement',{})
         if a.get('status')=='replay' and r['status']=='ok':continue
-        return dict(run=r['id'],status=a.get('status','legacy') if r['status']=='ok' else 'failed',confirm=a.get('confirm'))
+        return dict(run=r['id'],status=a.get('status','legacy') if r['status']=='ok' else 'failed',
+                    confirm=a.get('confirm'),**{k:a[k] for k in ('items','aggregate') if k in a})
     return dict(run=checks[-1]['id'],status='replay')
 
 
@@ -321,7 +357,7 @@ def planning(cfg,rows,tm,budget):
     if dev and pool<dev:hints.append('剩余开发时间短于近期一次小试，优先便宜的反证或收尾。')
     if estimate and estimate>remain:hints.append('预计确认与复算已超过剩余执行秒数，不再扩大实验。')
     return dict(recent_median_seconds=med,projected_confirmation_pair_seconds=estimate,
-                estimated_pilots=min(max(0,left-2),max(0,budget['limit']['rounds']-budget['used']['rounds']),
+                estimated_pilots=min(max(0,left-(3 if cfg.get('checks_version') else 2)),max(0,budget['limit']['rounds']-budget['used']['rounds']),
                                      int(pool/dev)) if dev else None,
                 failure_counts=dict(Counter(r['status'] for r in rows if r['type']=='run' and r['status']!='ok')),
                 recent_decisions=[dict(idea=r['idea'],outcome=r['outcome'],reason=r['reason']) for r in previous[-3:]],

@@ -89,7 +89,8 @@ def balance(cfg,rows):
         reserve=max(reserve,timing['projected_confirmation_pair_seconds'] or 0)
     pool=max(0.0,rem-reserve)
     if wall is not None:pool=min(pool,wall)
-    slots=max(0,left['runs']-2)
+    # Keep one shared final package run available in addition to the last confirmation pair.
+    slots=max(0,left['runs']-(3 if cfg.get('checks_version') else 2))
     cap=lambda n:round(math.floor(max(0,n)*1000)/1000,3)
     trial=cap(min(pool, max(1,pool/min(max(3,slots),12)))) if slots and left['rounds']>0 else 0
     expand=cap(min(pool, max(1,pool/2))) if slots else 0
@@ -133,6 +134,13 @@ def guidance(cfg,rows):
         card=slot['card']
         state['screening']={k:card[k] for k in ('risk','control','test') if k in card}
     def send(action,msg):
+        if cfg.get('checks_version') and action in ('freeze','challenge','validate'):
+            from direction import state as direction_state
+            d=direction_state(cfg,rows)
+            if d['action']!='ready':
+                state['before']=action
+                action='direction'
+                msg=d['instruction']+' 由会话完成 direction 后接续，或 park 保留反例。'
         if finished and (action in ('done','report') or b['stage'] in ('delivery','expired')):
             # Finished evidence belongs to its original track. Never make it the current branch's results.
             confirms={e['focus_id']:e for e in rows if e['type']=='run' and e['phase']=='confirm'
@@ -410,6 +418,11 @@ def record_verdict(p,cfg,rows,obj,*,automatic=False):
         if cfg.get('paper_workflow'):
             require(any(e['type']=='source' and e['depth'] in ('full','primary') and e['id'] in sources
                         for e in live(rows)),'加大投入前在 judge 的 sources 登记最近邻一手依据，并解释与原问题的差别')
+        if cfg.get('checks_version'):
+            from direction import guard
+            decision=guard(cfg,rows,'deepen')
+            require(decision['source'] in sources,'须包含匿名比较的原文依据')
+            extra['direction']=decision['value']
         require(item['status'] in ('pilot','challenge') and hit['phase']=='explore','选用本题的一次成功小试')
         require(executed[-1]['id']==run_id,'请先解释或修复最近运行，按本题最新结果裁决')
         allowed_seconds(cfg,rows,'focus')

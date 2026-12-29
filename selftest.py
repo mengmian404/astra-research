@@ -206,6 +206,24 @@ def main():
     manuscript=cli('start','--topic','Offline empty manuscript workflow','--mode','fixed','--paper-workflow')
     expect(manuscript['paper_workflow'] and manuscript['brief']['required'] and not manuscript['brief']['current']
            and manuscript['submission']=='HOLD' and 'planning' in manuscript,'Manuscript safeguards and author hold')
+    expect(manuscript['checks_version']==1 and manuscript['direction']['action']=='cards'
+           and (CORE/'references/checkpoints.md').is_file(),'Staged checks available before development')
+    q=Path(manuscript['project'])
+    source_file=q/'source.txt'
+    source_file.write_text('Synthetic test only',encoding='utf8')
+    def call(op,data):
+        f=q/'test.json'
+        f.write_text(json.dumps(data),encoding='utf8')
+        return cli(op,'--project',q,'--file',str(f) if op=='record' else f.name)
+    call('record',dict(type='source',title='Offline test',depth='primary',file='source.txt',locator='line one',finding='Test only'))
+    d=call('direction',dict(stage='cards',source='S001',candidate=dict(question='Count unique inputs',method='Sort',test='Keys repeat'),
+          neighbor=dict(question='Count repeated inputs',method='Set',test='Keys collide')))['direction']
+    first,second=[read(q/x) for x in d['files']]
+    expect(first['A']==second['B'] and first['B']==second['A'] and d['action']=='blind','Anonymous reversed idea cards')
+    d=call('direction',dict(stage='blind',cards=d['cards'],first='A',reverse='B',role='self',reason='Test only',probe='Empty case'))['direction']
+    v=call('direction',dict(stage='value',cards=d['cards'],after=None,positive='same',negative='same',uncertain='same',
+            next='change question',alternative='try subcase',remaining='test only',decision='continue'))
+    expect(v['direction']['action']=='redirect' and v['submission']=='HOLD','Uninformative continuation redirected')
     data=plot()
     fig=diagram()
     (p/'method-en.txt').write_text('Autoregressive text decoding with distributed memory management of key value caches and mixed batch scheduling for language model inference.',encoding='utf8')

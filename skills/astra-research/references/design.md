@@ -2,6 +2,8 @@
 
 按[论文质量核查](quality.md)保存原问题、最近邻能回答的范围和最便宜的反证。扩题前先查失败原因。若评审打分上升的同时贡献缩小，按真实差异重新裁决。
 
+固定题有了最近邻就按[分阶段说明](checkpoints.md)做无结果的匿名换序比较。发现模式小试后、加大投入前做。实证开发预留最后一次附件重跑，确认、复算和交付均在原预算内。
+
 ## 先做最便宜的判别
 
 - 优先读 `start` 或 `doctor` 返回的 `good-question/SKILL.md`。按需取其 `references/source-audit.md`、`platt-strong-inference.md` 和 `editor-desk-reject.md`。将建议的试验周期缩放到本次预算，有明确课题就检验它本身。路径不可用时直接按下面的要点做。
