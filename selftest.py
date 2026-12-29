@@ -221,6 +221,15 @@ def main():
     expect(prep['postdraft']['action']=='verify' and prep['postdraft']['blockers'] and len(prep['postdraft']['tasks'])==9
            and follow['resumed'] and not follow['postdraft']['author_approved'] and follow['submission']=='HOLD',
            'Unfinished paper routed to post-draft audit with no sign-off')
+    points=read(p/prep['postdraft']['inventory'])['points']
+    owners={'method':'challenge','question':'claims','citation':'claims','notation':'reader','figure':'reader','limitation':'revision'}
+    owners.update(abstract='reader',math='reader',skim='reader',synthesis='revision',rivals='novelty')
+    mapped={x['kind']:x['owner'] for x in points.values()}
+    expect(all(mapped.get(k)==v for k,v in owners.items()) and not follow['postdraft']['author_approved'],
+           'Existing and new checks share one review packet')
+    expect(prep['postdraft']['skim_limit_seconds']==180 and (p/prep['postdraft']['skim']).is_file()
+           and 'logic' in prep['postdraft']['point_counts'] and read(p/prep['postdraft']['packet'])['scan']==prep['postdraft']['scan'],
+           'Anonymous timed assignment, argument coverage and author hold')
     expect(len(prep['executed'])==3 and not prep['skipped'] and prep['submission']=='HOLD','Three manuscript checks')
     state=cli('check','--project',p)
     expect(not state['integrity_issues'] and state['submission']=='HOLD','Project integrity')

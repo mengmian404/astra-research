@@ -1,0 +1,24 @@
+{
+  "package": "6af724f48cab291d3da69f3a61d7100feac0fadb7291814c5cac8da23ff26aea",
+  "core": {
+    "SKILL.md": "f2190fd20ead75ff4e44cc8c82a93c1cfbd2d7bc66532dc3346dabb51a306de6",
+    "agents/openai.yaml": "ed37e1392ee3c4e8969d9c797454306fa05088192fba464950cad85e1d3e3c93",
+    "references/design.md": "d4df54876d5732e30b7f266519abff42d05c552e01053fd245f71b4b3122ff14",
+    "references/discovery.md": "0ac861edcd52aef3571996aa52b2f515ec7ce6f4b5d02f58d29e8705894e962a",
+    "references/operations.md": "721613d3df51e82266324a34a28851f444d640480433edeb0485c35ae2a35d79",
+    "references/paper.md": "f1b4ae60dc5de435f9320381b584a0d6c414e18017516ca56deffc1bc57383d6",
+    "references/postdraft.md": "f1c3aa646f14f142117a0b09797924f95ef41cf0e18a0dec5317c8db1d359550",
+    "references/quality.md": "036d39506b5a4cf49f8dcd39e1852418f4bf3f8b806d3a1d2b7d7e3e6875cbc5",
+    "scripts/discovery.py": "006ac1a5746546a5e34501d896daafd0ea9555002542c8b720a0b908fd908bfd",
+    "scripts/execute.py": "f90d55804b17dbec32bef8af9782b44793ea0d0ea64b5c98585ffbb22cd194e0",
+    "scripts/extras.py": "57b8337f81bda1228f688e796f412e7c59a4393cd3c81d81e8f1da7d8f91faf4",
+    "scripts/handoff.py": "b2754c309624bf258c793eaedfa818c37295043e5f1587aef5c0813c10dcbb93",
+    "scripts/journal.py": "559d6e622d0037ca6810eab7fe56cc88617e6f7b13e6a4869c61e87a1ca82cc9",
+    "scripts/manuscript.py": "843d51d195a423cdf6cc797c34ffc934aa93b240d1e54cf3072d4b69db537dad",
+    "scripts/postdraft.py": "0b88735ddf72d0c673b75625f421fef19de0b18fca3ee361deefa510f02936a5",
+    "scripts/protocol.py": "2acfe36d6ba84f5b9608e98bb068ab7372c471dcac42710cdb7c7480b52da66e",
+    "scripts/quality.py": "82f67d8257d62359283774513b87616b76c08cac357953fc8c9548665d45d03c",
+    "scripts/research.py": "284a5d837388cb7935c353efddb6786d108ee51311abcc6dbc79fccc66134013",
+    "scripts/revisions.py": "1dd0f10fa6d4e4e650f530f56293b7151d1cf0ed7c02ecd9026c24edf40f07d8"
+  }
+}

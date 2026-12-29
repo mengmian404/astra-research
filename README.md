@@ -1,18 +1,20 @@
-# Astra Research 3.2.0
+# Astra Research 3.4.0
 
-**[下载 Windows 一键安装包](https://github.com/mengmian404/astra-research/releases/download/v3.2.0/Astra-Research-3.2.0-Figures.zip)**　·　[版本说明](https://github.com/mengmian404/astra-research/releases/tag/v3.2.0)　·　[安装与升级指南](INSTALL.md)　·　[SHA-256 校验文件](https://github.com/mengmian404/astra-research/releases/download/v3.2.0/Astra-Research-3.2.0-Figures.zip.sha256)
+**[下载 Windows 一键安装包](https://github.com/mengmian404/astra-research/releases/download/v3.4.0/Astra-Research-3.4.0-Figures.zip)**　·　[版本说明](https://github.com/mengmian404/astra-research/releases/tag/v3.4.0)　·　[安装与升级指南](INSTALL.md)　·　[SHA-256 校验文件](https://github.com/mengmian404/astra-research/releases/download/v3.4.0/Astra-Research-3.4.0-Figures.zip.sha256)
 
 给 Codex 一个研究方向，Astra Research 会查文献、提出问题、运行实验，并根据证据决定是否继续。你也可以指定一道固定题。证据足够时，它会整理匿名稿和复现材料，核查后交给作者终审。**不会自动投稿。**
 
-3.2.0 把核查提前到了实验阶段。举个例子，如果确认结果是 6，另一份实现却算出 7，即使两个程序都正常退出，课题也不能标为完成。等两份结果一致，稿件中的数字还要按 PDF 页码和具体位置核对。
+**3.4.0 新增成稿后的自动修订和复查。** 当前会话先做 180 秒限时盲读，再通读匿名稿、核对原始证据。发现问题后修改源稿，重编 PDF，逐处复查。作者收到最终稿、改动依据和待确认事项。
+
+> **一次教学稿试跑**　原稿写道“混合检索改善了每条查询，而且更快”。四条模拟查询中，前三位命中数确实从 2 条增至 3 条，但有一条从第 3 位退到了第 4 位。原始记录也没有耗时。修订稿列出了逐条排名，撤回了“每条都改善”和“更快”两项判断。
 
 ## 在 Windows 上安装或升级
 
-1. 下载 [`Astra-Research-3.2.0-Figures.zip`](https://github.com/mengmian404/astra-research/releases/download/v3.2.0/Astra-Research-3.2.0-Figures.zip)，完整解压到普通目录，例如 `D:\Astra`。确认来源后双击 `Install-Windows.cmd`。
+1. 下载 [`Astra-Research-3.4.0-Figures.zip`](https://github.com/mengmian404/astra-research/releases/download/v3.4.0/Astra-Research-3.4.0-Figures.zip)，完整解压到普通目录，例如 `D:\Astra`。确认来源后双击 `Install-Windows.cmd`。
 2. 等窗口显示 `READY`。首次安装需要联网，预计下载约 460 MB 的图库和依赖，建议预留 3 GB 磁盘空间。若需另装浏览器，下载量会增加。
 3. 在 Codex 桌面端新开本地对话。长任务可选择 Persistent 模式。使用下方指令，或打开解压目录里的 `Start.html` 生成指令。若技能列表没有刷新，重启 Codex。
 
-**从 3.1.0 升级**也用这个安装包。安装器会核对原版文件，备份旧主控和安装记录，复用运行环境及另外四个技能。遇到自定义同名技能时会停止并保留文件。已有课题沿用原计划，时间和次数不会重置。
+**从 3.2.0 或 3.3.0 可直接升级。** 将新版解压到新目录，运行同一个安装程序。安装器会核对原版文件，备份旧主控和安装记录，复用已有环境及另外四个技能。遇到自定义同名技能时会停止并保留文件。已有课题沿用原计划，时间和次数不会重置。旧稿再审时会刷新核查记录，历史版本保留。
 
 安装器优先使用 Codex 附带的 Python，也支持 Python 3.10 及以上版本，推荐 3.12。账号、模型和计算资源由使用者提供。编译论文需要本机 LaTeX 和 BibTeX。其他系统与早期版本的升级方法见[安装指南](INSTALL.md)。
 
@@ -50,7 +52,22 @@ $astra-research 目标 ICML 2027。请按本机算力选择值得验证的推理
 | 写稿前 | 生成《写稿前审查》，列出核心主张、最强反例和主表依据，决定继续写、收窄结论或暂缓。 |
 | 成稿后 | 按 PDF 原页的整行或单元格核对主指标，检查引用、匿名、AI 披露和复现材料。改稿或证据变化后重新核查。 |
 
-理论稿侧重假设、独立重推和反例。综述侧重检索覆盖、证据抽取与相反研究。匿名读稿和证据复核分别记录。实际只有同一会话时，会标明自查。[实验核查与写稿决定](skills/astra-research/references/quality.md) · [投稿前核查](skills/astra-research/references/postdraft.md)
+理论稿侧重假设、独立重推和反例。综述侧重检索覆盖、证据抽取与相反研究。[实验核查与写稿决定](skills/astra-research/references/quality.md) · [投稿前核查](skills/astra-research/references/postdraft.md)
+
+### 成稿后怎样核查和改稿
+
+十二类问题共用原有的九项核查。限时盲读、匿名全文读稿和证据复核分别留档。条件允许时由三个隔离的会话分别完成，否则注明自查。三份意见合并后只计一次书面审查。
+
+| 原有核查 | 当前研究会话会做什么 |
+| --- | --- |
+| 匿名读稿 | 只给读者标题、摘要、引言、框架图和主结果表。180 秒内复述问题、增量、证据及价值。再换掉摘要中的研究对象，检查是否只剩套话。 |
+| 查新 | 把最接近的工作与每条核心主张对应，逐项比较问题、技术、假设、检验和代价。指出论文哪项结果能说明差别。 |
+| 反证 | 从现象、缺口和假设追到方法、预测、实际检验和结论，核对方法为什么适合回答原问题。 |
+| 图表和公式 | 查编号首处定义、图例、单位和计算过程。逐箭头核实数据流，对照正文判断公式提供了什么信息。 |
+| 主张与引文 | 逐分支核实是否答到了原问题。同一来源只登记一次，每次引用都对照原文检查推断范围。 |
+| 修订 | 合并重复限定，保留真实边界和反例。按实质问题合并意见，一人指出的硬伤也须查证。分歧看证据，纯措辞偏好不阻止交接。 |
+
+有明确错误时，预检可以先合并意见，直接进入修订。扫描、预检和改稿不另扣书面审查次数。证据不足就收窄或撤回结论。只有本版复查完整、实质问题均已解决，才会生成未签字的《人工终审》。换稿后，旧版通过意见失效。
 
 ## 在哪里查看结果
 
@@ -79,11 +96,17 @@ $astra-research 目标 ICML 2027。请按本机算力选择值得验证的推理
 下载后在 ZIP 所在目录用 PowerShell 计算校验值。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Astra-Research-3.2.0-Figures.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Astra-Research-3.4.0-Figures.zip
 ~~~
 
-一键安装包的 SHA-256 为 `21bee06a6c5b3d6eff59b96fc0ddfa93e3c0027d60d3dc7aa02e61fd120008ac`。GitHub 自动生成的 Source code 压缩包有单独的校验值。
+一键安装包的 SHA-256 为 `d46a0e3bf3a68f84aaefa47aa983696022f46ff6d7fe247493e51bf1ebb66534`。该值仅适用于上面的 Figures.zip。GitHub 自动生成的 Source code 压缩包内容不同。
 
-Windows x64 上通过了全新安装、从 3.1.0 升级以及 23 项安装自检。安装测试使用已校验的本地依赖缓存。流程测试通过 249 项检查，其中新增 53 项。另完成 96 批共 288 次合成小试，验证了 24 小时配置下的次数限制。未运行完整的 24 小时在线研究。合成测试不能证明研究结论或录用前景。[查看验证记录](https://github.com/mengmian404/astra-research/releases/download/v3.2.0/installation-checks.json)
+| 3.4.0 实测项目 | 结果 |
+| --- | --- |
+| Windows x64 安装 | 全新安装、从 3.2.0 和 3.3.0 升级均通过，完成 25 项内置自检。测试使用已校验的本地依赖缓存。 |
+| 工作流 | 11 组共 374 项回归检查通过。另完成 96 批共 288 次模拟小试，验证 24 小时配置的次数限制。 |
+| 教学稿 | 修正 6 个问题，复查 8 处改动。三份意见均为同一会话自查，归档一次，保留作者终审。 |
+
+[查看验证记录](https://github.com/mengmian404/astra-research/releases/download/v3.4.0/installation-checks.json) · 本次测试使用模拟数据，未运行完整的 24 小时在线研究，也未向会议投稿。
 
 [选题与换题](skills/astra-research/references/discovery.md)　·　[记录与实验](skills/astra-research/references/operations.md)　·　[写作与出图](skills/astra-research/references/paper.md)　·　[第三方来源及许可](THIRD_PARTY.md)

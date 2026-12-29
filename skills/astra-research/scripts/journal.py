@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = '3.2.0'
+VERSION = '3.4.0'
 SCHEMA = 'astra-research/1'
 KIND = ('auto', 'empirical', 'theory', 'survey')
 LOG = 'events.jsonl'

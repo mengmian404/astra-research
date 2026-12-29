@@ -90,7 +90,10 @@ def parser():
     q.add_argument('--focus',action='append',help='Limit the paper to a specific Qxxx, repeatable')
     q.add_argument('--kind',choices=KIND[1:],help='Resolve an auto project to a manuscript type')
     q=project('audit','Resume manuscript checks, or evaluate a completed evidence packet')
-    q.add_argument('--file',help='Completed project-relative JSON packet')
+    actions=q.add_mutually_exclusive_group()
+    actions.add_argument('--file',help='Completed project-relative JSON packet')
+    actions.add_argument('--preview',help='Evaluate the same packet and merge findings without spending a review or granting handoff')
+    actions.add_argument('--amend',help='Apply reviewed TeX replacements from a project-relative JSON file and require a new scan')
     for cmd,helptext in [('brief','Check the evidence for the proposed contribution before writing'),
                          ('rebuttal','Register author-supplied reviews and prepare an unsigned response worksheet')]:
         q=project(cmd,helptext)
