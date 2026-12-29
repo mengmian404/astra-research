@@ -1,18 +1,20 @@
-# Astra Research 3.5.0
+# Astra Research 3.6.0
 
-**[下载 Windows 一键安装包](https://github.com/mengmian404/astra-research/releases/download/v3.5.0/Astra-Research-3.5.0-Figures.zip)**　·　[版本说明](https://github.com/mengmian404/astra-research/releases/tag/v3.5.0)　·　[安装与升级指南](INSTALL.md)　·　[SHA-256 校验文件](https://github.com/mengmian404/astra-research/releases/download/v3.5.0/Astra-Research-3.5.0-Figures.zip.sha256)
+**[下载 Windows 一键安装包](https://github.com/mengmian404/astra-research/releases/download/v3.6.0/Astra-Research-3.6.0-Figures.zip)**　·　[版本说明](https://github.com/mengmian404/astra-research/releases/tag/v3.6.0)　·　[安装与升级指南](INSTALL.md)　·　[SHA-256 校验文件](https://github.com/mengmian404/astra-research/releases/download/v3.6.0/Astra-Research-3.6.0-Figures.zip.sha256)
 
 Astra Research 是一套在 Codex 本地会话中运行的科研工作流。给出一个方向，它会查文献、提出问题、做实验，也可以按你指定的题目验证。证据足够时，会话会写匿名稿、复核结果、修订并复查，最后把稿件和仍需判断的事项交给作者。**不会自动投稿。**
 
-**3.5.0 新增七项核查，分散在选题、实验和交付阶段。** 例如，两条样本的命中值分别为 1 和 0，复算时把它们的编号对调，平均值仍是 0.5。新版会指出两条记录都错配了。如果只是调整行序，编号和命中值仍能对上，检查就能通过。
+**3.6.0 会把只在部分条件下有效的方案暂存下来。** 例如，新方法在原图上只提高 0.11 个百分点，在暗图上提高 3.12 个百分点。如果每种输入都需要提高 1 个百分点，直接统一替换就不合适。继续查这条线索后，我们发现简单的亮度校准已能消除大部分差距。
+
+[查看方法出处、旧版对照和手写数字小试](docs/3.6.0.md)　·　[离线复跑七个筛选案例](checks/check_pilot.py)　·　[保留的 3.5.0 版本](https://github.com/mengmian404/astra-research/releases/tag/v3.5.0)
 
 ## 在 Windows 上安装或升级
 
-1. 下载 [`Astra-Research-3.5.0-Figures.zip`](https://github.com/mengmian404/astra-research/releases/download/v3.5.0/Astra-Research-3.5.0-Figures.zip)，完整解压到新目录，例如 `D:\Astra`。核对来源和校验值后双击 `Install-Windows.cmd`。
+1. 下载 [`Astra-Research-3.6.0-Figures.zip`](https://github.com/mengmian404/astra-research/releases/download/v3.6.0/Astra-Research-3.6.0-Figures.zip)，完整解压到新目录，例如 `D:\Astra`。核对来源和校验值后双击 `Install-Windows.cmd`。
 2. 看到 `READY` 后，在 Codex 桌面端新开本地对话。若技能列表没有刷新，重启 Codex。
 3. 直接输入下方示例，或打开解压目录里的 `Start.html` 生成启动指令。长任务可选 Persistent 模式。
 
-**从 3.4.0 升级**时，安装器会校验原版文件，备份旧主控和安装记录，复用已有环境与另外四个技能。遇到自定义同名技能时会停止并保留文件。已有项目继续使用原计划和剩余额度。升级不会把事后补查的内容记为事前登记。
+**从 3.5.0 升级**时，安装器会校验原版文件，备份旧主控和安装记录，复用已有环境与另外四个技能。遇到自定义同名技能时会停止并保留文件。已有项目继续使用原计划和剩余额度。升级不会把事后补查的内容记为事前登记。
 
 首次安装需要联网，建议预留 3 GB 磁盘空间。Windows x64 下使用 Python 3.12 时，图库与依赖预计下载约 460 MB，另装浏览器时下载量会增加。安装器优先使用 Codex 附带的 Python，也支持 Python 3.10 及以上版本。编译论文需要本机 LaTeX 和 BibTeX。账号、模型和计算资源由使用者提供。其他系统及更早版本见[安装指南](INSTALL.md)。
 
@@ -36,6 +38,14 @@ $astra-research 目标 ICML 2027。请按本机算力选择值得验证的推理
 | 找到第一个合格结果就收尾 | 第一题复核后停止，进入交付 |
 | 研究指定问题 | 固定课题，不换题 |
 | 接着做已有项目 | 在原工作区继续上一个课题，先核对状态、证据和剩余额度 |
+
+## 新版怎样筛选和回查
+
+- 发现模式会查历史题目、竞争解释、失败原因与修订关系。同样的脚本、登记输入和参数在别的候选上跑过，会先提示回查。只有理由充分才复跑。
+- 当每个条件都要过线，且设计能平衡配对时，按条件等权计算差值。部分达标就暂存，缺行、预算冲突或自报均值不符就先修复。单次重复能改变判断时会标出相应单元，不能据此删点。旧的单指标脚本继续可用。
+- 论文数字核查能识别截断的指数、千分位和已知比例与百分号冲突。表头、图内和隐含单位仍需逐项核实。
+
+直接使用 CLI 的读者可查看[配对筛选和检索示例](skills/astra-research/references/discovery.md)。`current_results` 只显示当前分支，题目暂存后可从 `counts` 和 `recall` 查看累积运行。
 
 ## 新论文项目的七项核查
 
@@ -95,20 +105,20 @@ $astra-research 目标 ICML 2027。请按本机算力选择值得验证的推理
 
 ## 校验下载和测试范围
 
-在 ZIP 所在目录用 PowerShell 计算校验值，与[随包校验文件](https://github.com/mengmian404/astra-research/releases/download/v3.5.0/Astra-Research-3.5.0-Figures.zip.sha256)对照。
+在 ZIP 所在目录用 PowerShell 计算校验值，与[随包校验文件](https://github.com/mengmian404/astra-research/releases/download/v3.6.0/Astra-Research-3.6.0-Figures.zip.sha256)对照。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Astra-Research-3.5.0-Figures.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Astra-Research-3.6.0-Figures.zip
 ~~~
 
-一键安装包的 SHA-256 为 `471f66340f292572c09de1f889e674d7b03fa238699634d70718cd0528c3ec35`。该值只适用于上面的 Figures.zip。GitHub 自动生成的 Source code 压缩包内容不同。
+一键安装包的 SHA-256 为 `43dbf3b411fd972181388c744e384033064396d19c9336f80d5c1d94fdd1c5c5`。该值只适用于上面的 Figures.zip。GitHub 自动生成的 Source code 压缩包内容不同。
 
-| 3.5.0 实测项目 | 结果 |
+| 3.6.0 实测项目 | 结果 |
 | --- | --- |
-| Windows x64 安装 | 在独立临时用户目录中验证了全新安装、从 3.4.0 升级和自定义文件保护。全新安装与升级均通过 28 项内置自检。测试使用已校验的本地依赖缓存，浏览器按需下载。 |
-| 工作流 | 8 组共 256 项检查通过，覆盖实验核查、分支接续、匿名包复现、稿件修订与旧项目兼容。 |
-| 持续探索 | 用合成数据完成 14 个候选、56 次本地执行，重开项目 5 次，未重置预算。 |
+| Windows x64 安装 | 在独立临时用户目录中验证了全新安装、从 3.5.0 升级和自定义文件保护。全新安装与升级均通过 31 项内置自检。测试使用已校验的本地依赖缓存，浏览器按需下载。 |
+| 工作流 | 15 组共 451 项回归检查通过，另通过 58 项新功能检查，覆盖实验核查、分支接续、匿名包复现、稿件修订与旧项目兼容。 |
+| 持续探索 | 用合成数据完成 14 个候选、56 次本地执行，重开项目 5 次，未重置预算。另完成 96 批、288 次开发运行并复算。 |
 
-[下载验证记录](https://github.com/mengmian404/astra-research/releases/download/v3.5.0/installation-checks.json) · 这些测试使用模拟数据和教学稿，未运行完整的 24 小时在线科研任务，也未向会议投稿。
+[下载验证记录](https://github.com/mengmian404/astra-research/releases/download/v3.6.0/installation-checks.json) · 测试包括公开手写数字开发样本、模拟数据和教学稿，未运行完整的 24 小时在线科研任务，也未向会议投稿。
 
 [选题与换题](skills/astra-research/references/discovery.md)　·　[记录与实验](skills/astra-research/references/operations.md)　·　[写作与出图](skills/astra-research/references/paper.md)　·　[第三方来源及许可](THIRD_PARTY.md)

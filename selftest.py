@@ -193,6 +193,36 @@ Path(os.environ['ASTRA_RESULT']).write_text(json.dumps(dict(n=n)))
                 review_limit=st['budget']['limit']['reviews'],scope='Synthetic software test only')
 
 
+def paired_trial():
+    """Test the development-only branch, a mixed result and a read-only lookup."""
+    st=cli('start','--topic','Astra installation only: paired development scores','--mode','discover')
+    p=Path(st['project'])
+    def act(verb,*args):
+        return cli(verb,'--project',p,*args)
+    def write(file,data):
+        (p/file).write_text(data if isinstance(data,str) else json.dumps(data),encoding='utf8')
+        return file
+    cells=[dict(condition=g,unit=u,baseline=.60,candidate=b) for g,b in [('clear',.72),('haze',.56)] for u in ('x','y')]
+    write('data/toy.json',dict(astra_pairs=cells))
+    write('src/toy.py',"import shutil,os\nshutil.copyfile('data/toy.json',os.environ['ASTRA_RESULT'])\n")
+    test=dict(script='src/toy.py',inputs=['data/toy.json'],metric='gain',op='>=',threshold=.02,
+              paired=dict(conditions=['clear','haze'],units=['x','y'],bounds=[0,1]))
+    opt=dict(question='Deploy across conditions?',decision='Choose policy',gap='Variation by condition',
+             why='Check reversals',prediction='All conditions improve',rival='Only clear improves',
+             probe='Matched pairs',reject_if='Below threshold',risk='Mix of groups',control='Evaluate separately',test=test)
+    batch=write('batch.json',dict(basis='Synthetic data',files=['data/toy.json'],lens='counterexample',options=[opt]))
+    act('ideas','--file',batch)
+    r=act('screen','--allow','I001')['trials'][0]
+    expect(r['outcome']=='park' and r['paired']['reversed'] and r['paired']['passed']==['clear']
+           and math.isclose(r['measurement'],.04),'Mixed pilot parked even when the overall mean passes')
+    before=(p/'events.jsonl').read_bytes()
+    found=act('recall','--query','haze','--limit',1)['matches']
+    trace=act('recall','--idea','I001','--limit',2)['events']
+    expect(found[0]['matched_run']=='R001' and trace[0]['conditions']['reversed'] and trace[1]['id']=='R001',
+           'Local decision and original run recovered')
+    expect(before==(p/'events.jsonl').read_bytes() and not act('check')['integrity_issues'],'Read-only history preserved')
+
+
 def main():
     os.chdir(OUT)
     d=cli('doctor')
@@ -252,6 +282,7 @@ def main():
     state=cli('check','--project',p)
     expect(not state['integrity_issues'] and state['submission']=='HOLD','Project integrity')
     discovery=discovery_trial()
+    paired_trial()
     record={'discovery':discovery,'passed':STEPS,'numeric':data,'diagram':fig,'reference_ids':[v['id'] for v in picked],
             'scope':'Local installation test only. No study or manuscript submission.'}
     (OUT/'verified.json').write_text(json.dumps(record,indent=2,ensure_ascii=False),encoding='utf8')

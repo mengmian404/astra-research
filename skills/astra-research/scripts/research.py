@@ -62,6 +62,9 @@ def parser():
     q=project('recall','Recall past decisions and signals, including similar questions if requested')
     q.add_argument('--query')
     q.add_argument('--related',action='store_true')
+    q.add_argument('--idea',help='Trace this local idea and its revisions, newest records first')
+    q.add_argument('--limit',type=int,help='Bound results to 1..100 entries')
+    q.add_argument('--before',type=int,help='With --idea, continue before this journal sequence')
     q=project('screen','Test the named, reviewed, pinned local pilots until one survives, or until the approved prefix ends')
     q.add_argument('--allow',nargs='+',required=True,metavar='I001')
     q=project('judge','Record an evidence-linked decision: drop, park, signal, deepen or finish')
@@ -146,7 +149,7 @@ def main():
     require((p/PROJECT).is_file() and (p/LOG).is_file(),'找不到研究目录，请先用 list 定位')
     if a.action=='recall':
         _,rows=read_project(p)
-        say(discovery.recall(p,rows,a.query,a.related));return 0
+        say(discovery.recall(p,rows,a.query,a.related,idea=a.idea,limit=a.limit,before=a.before));return 0
     if a.action in ('status','check'):
         cfg,rows=read_project(p)
         report=summary(p,cfg,rows,a.action=='check')

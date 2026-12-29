@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-echo Astra Research 3.5.0 - installs five Codex skills and the local drawing environment.
-echo First install needs Internet access and 3 GB free. Original 2.1, 3.0, 3.0.1, 3.1.0, 3.2.0, 3.3.0 and 3.4.0 can upgrade offline. Installs per user. No administrator required.
+echo Astra Research 3.6.0 - installs five Codex skills and the local drawing environment.
+echo First install needs Internet access and 3 GB free. Original 2.1, 3.0, 3.0.1, 3.1.0, 3.2.0, 3.3.0, 3.4.0 and 3.5.0 can upgrade offline. Installs per user. No administrator required.
 set "CODEX_PY=%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
 if not exist "%CODEX_PY%" goto check_standard
 "%CODEX_PY%" -X utf8 -I -B -c "import sys;sys.exit(0 if sys.version_info >= (3,10) else 1)" >nul 2>&1

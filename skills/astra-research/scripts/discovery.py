@@ -4,14 +4,15 @@ All scientific state lives in the project journal. Merely asking for status neve
 from __future__ import annotations
 import math
 import re
-import operator
+import pilots
+import trail
 from types import SimpleNamespace
 from difflib import SequenceMatcher
 from journal import (DEFAULTS, PROJECT, add, continuous, evidence, inside, limits, live, load, normalized,
                      obj_hash, read_project, require, text, changes)
 from protocol import FIELDS, choose, clock, current_focus, allowed_seconds
 
-OPS={'>=':operator.ge,'<=':operator.le,'>':operator.gt,'<':operator.lt}
+OPS=pilots.OPS
 LENSES=('nearest','transfer','failure','counterexample','anomaly')
 HINTS={
     'nearest':'查不限年份的最近邻和近 14 天更新，找会改变一项具体选择的条件差异。',
@@ -133,6 +134,14 @@ def guidance(cfg,rows):
     if slot:
         card=slot['card']
         state['screening']={k:card[k] for k in ('risk','control','test') if k in card}
+        if slot['status']=='challenge':
+            trial=next((e.get('paired') for e in reversed(rows) if e['type']=='verdict'
+                        and e['idea']==active and e['outcome']=='pass'),None)
+            if trial and trial.get('sensitive'):
+                state['sensitive']=trial['sensitive']
+        if 'test' in card and slot['status']=='pilot':
+            earlier=trail.prior_runs(card,rows)
+            if earlier:state['previous_runs']=earlier
     def send(action,msg):
         if cfg.get('checks_version') and action in ('freeze','challenge','validate'):
             from direction import state as direction_state
@@ -157,6 +166,10 @@ def guidance(cfg,rows):
                     msg+=' 需要回查时用 run --phase check --plan 原编号，保留原分支。'
                 if any(x['status']!='ok' for x in state['rechecks']):
                     msg+=' 有追加复算未成功，需核实并在交付时说明。'
+        if action=='screen' and state.get('previous_runs'):
+            msg+=' 已有相同入口、登记输入和参数的运行。先用 recall --idea 回查，核实新一次执行能检验什么。'
+        if action in ('challenge','direction') and state.get('sensitive'):
+            msg+=' 小试对单个单元敏感，先查 sensitive 中列出的单元。保留所有单元，优先做新配对复测。'
         return dict(**state,action=action,instruction=msg)
     if b['pending']:return send('recover','核对未结进程和输出。确认退出后才记 interrupt，禁止自动重复执行。')
     if b['stage']=='clock_error':return send('clock','系统时间异常，先核查时间。')
@@ -224,7 +237,7 @@ def lines_for_record(state,rows,safe):
     if state['until_reserve']:
         record+=['复核一题后继续探索，进入预留时段或额度不足时收尾。已完成的候选及其复算记录会一直保留。','']
     for i,v in ledger(rows).items():
-        label={'rejected':'淘汰','parked':'保留','queued':'候补','pilot':'初试','validate':'验证','challenge':'待审查','finished':'已复核'}[v['status']]
+        label={'rejected':'淘汰','parked':'暂存','queued':'候补','pilot':'初试','validate':'验证','challenge':'待审查','finished':'已复核'}[v['status']]
         evidence=('　'+v['track']+' · 复算 '+v['run']) if v['status']=='finished' else ''
         record+=['- **'+i+'**　'+label+evidence+'　'+safe(v['card']['question'])+('　'+safe(v['why']) if v['why'] else '')]
     return record+['']
@@ -262,8 +275,8 @@ def running_limit(cfg,rows,phase):
     return math.inf
 
 def verify_test(p,spec):
-    keys={'script','inputs','args','metric','op','threshold','timeout'}
-    require(isinstance(spec,dict) and set(spec)<=keys,'test 仅接受小试脚本、输入、参数、指标、比较符、阈值和超时')
+    keys={'script','inputs','args','metric','op','threshold','timeout','paired'}
+    require(isinstance(spec,dict) and set(spec)<=keys,'test 仅接受小试脚本、输入、参数、指标、比较符、阈值、超时与 paired')
     path=text(spec.get('script'),'test.script')
     entry=inside(p,path)
     require(entry.suffix.lower()=='.py' and entry.relative_to(p).parts[0]=='src','小试入口放在项目 src/ 下')
@@ -276,6 +289,7 @@ def verify_test(p,spec):
         ('--token','--password','--api-key','--secret')) for x in params),'参数必须是无凭据的字符串列表')
     data=spec.get('inputs',[])
     require(isinstance(data,list) and all(isinstance(x,str) for x in data),'test.inputs 须为文件列表')
+    pilots.verify(spec)
     stamps=evidence(p,[path]+data)
     return stamps
 
@@ -378,7 +392,7 @@ def signal_value(value):
             'signal 需给出 observation、alternative 和 test')
     return {k:text(v,k,1200) for k,v in value.items()}
 
-def record_verdict(p,cfg,rows,obj,*,automatic=False):
+def record_verdict(p,cfg,rows,obj,*,automatic=False,paired=None):
     allowed={'idea','outcome','reason','run','files','sources','signal','objection','response'}
     require(isinstance(obj,dict) and set(obj)<=allowed,'judge 字段不符，见 references/discovery.md')
     require(not limits(cfg,rows)['pending'],'先核实未结运行')
@@ -403,6 +417,19 @@ def record_verdict(p,cfg,rows,obj,*,automatic=False):
             require(action=='park','运行故障不能判定为科研失败，只能先修复，或 park 记录阻碍')
     reason=text(obj.get('reason'),'reason')
     extra={}
+    test=item['card'].get('test',{})
+    if not automatic and 'paired' in test and item['status']=='pilot' and hit and action in ('drop','deepen'):
+        # A repaired pilot uses a new run. Reapply the original rule before accepting its result.
+        info=next(e for e in branch if e['type']=='run_start' and e['id']==run_id)
+        require(info['phase']=='explore' and executed[-1]['id']==run_id,'修复后引用最新的开发小试')
+        locked=item['card']['pinned']
+        require(all(info['inputs'].get(k)==v for k,v in locked.items() if k!=inside(p,test['script']).relative_to(p).as_posix()),
+                '配对小试修复后仍需登记原输入。改变样本须另开修订候选')
+        path='runs/'+run_id+'/'+info['output']
+        require(path in hit['outputs'],'配对小试须引用登记结果')
+        expected,paired=pilots.evaluate(test,pilots.read_result(inside(p,path)))
+        require(expected==('pass' if action=='deepen' else 'drop'),'修复后与原筛选规则冲突，先 park 记录局限或条件差异')
+    if paired is not None:extra['paired']=paired
     if 'signal' in obj:
         require(data or (hit and hit['status']=='ok'),'异常须关联有效观察')
         extra['signal']=signal_value(obj['signal'])
@@ -486,28 +513,39 @@ def screen(p,cfg,rows,ids):
         record=dict(idea=i,**result)
         completed.append(record)
         if result['status']!='ok':break
-        value=load(inside(p,'runs/'+result['run']+'/result.json'))
         try:
-            require(isinstance(value,dict),'小试 JSON 顶层需为对象')
-            actual=number(value.get(spec['metric']),spec['metric'])
-        except (TypeError,ValueError,OverflowError) as error:
+            file=inside(p,'runs/'+result['run']+'/result.json')
+            trial=None
+            if 'paired' in spec:
+                value=pilots.read_result(file)
+                status,trial,detail,signal=pilots.decision(spec,value)
+                actual=trial['mean']
+                record['paired']=trial
+            else:
+                value=load(file)
+                require(isinstance(value,dict),'小试 JSON 顶层需为对象')
+                actual=number(value.get(spec['metric']),spec['metric'])
+                status='pass' if OPS[spec['op']](actual,spec['threshold']) else 'drop'
+                detail=f"{spec['metric']} = {actual}，预设门槛 {spec['op']} {spec['threshold']}。仅用于开发筛选。"
+                signal=None
+            verdict=dict(idea=i,run=result['run'],outcome=status,reason=detail)
+            if 'astra_signal' in value:signal=signal_value(value['astra_signal'])
+            if signal:verdict['signal']=signal
+        except (OSError,TypeError,ValueError,OverflowError) as error:
             halt(record,error)
             break
-        hit=OPS[spec['op']](actual,spec['threshold'])
-        status='pass' if hit else 'drop'
-        detail=f"{spec['metric']} = {actual}，预设门槛 {spec['op']} {spec['threshold']}。仅用于开发筛选。"
-        verdict=dict(idea=i,run=result['run'],outcome=status,reason=detail)
-        if 'astra_signal' in value:
-            try:verdict['signal']=signal_value(value['astra_signal'])
-            except (ValueError,TypeError) as error:
-                halt(record,error)
-                break
-        record.update(measurement=actual,**{k:v for k,v in record_verdict(p,cfg,rows,verdict,automatic=True).items() if k!='idea'})
-        if hit:break
+        decision=record_verdict(p,cfg,rows,verdict,automatic=True,paired=trial)
+        record.update(measurement=actual,**{k:v for k,v in decision.items() if k!='idea'})
+        if status=='pass':break
     return dict(trials=completed)
 
-def recall(p,rows,query=None,related=False):
+def recall(p,rows,query=None,related=False,*,idea=None,limit=None,before=None):
     """Local memory, re-derived from verifiable project journals. Never read other roots."""
+    require(limit is None or 1<=limit<=100,'--limit 接受 1 至 100')
+    require(before is None or (idea is not None and before>0),'--before 需要 --idea 与正整数序号')
+    if idea is not None:
+        require(not related and query is None,'--idea 仅限本项目，不与 --query 或 --related 混用')
+        return trail.timeline(rows,ledger(rows),idea,limit,before)
     projects=[(p,rows)]
     skipped=0
     if related:
@@ -518,24 +556,4 @@ def recall(p,rows,query=None,related=False):
             try:_,events=read_project(folder)
             except (ValueError,KeyError,OSError,TypeError,RuntimeError):skipped+=1;continue
             projects.append((folder,events))
-    key=key_of(query) if query else None
-    out=[];signals=[]
-    for path,events in projects:
-        def remember(i,q,status,reason,run):
-            score=1.0
-            if key:
-                other=key_of(q)
-                score=1.0 if key in other else SequenceMatcher(None,key,other,autojunk=False).ratio()
-                if score<.55:return
-            out.append(dict(project=path.name,id=i,question=q,status=status,reason=reason,run=run,similarity=round(score,3)))
-        for i,item in ledger(events).items():
-            remember(i,item['card']['question'],item['status'],item['why'] or item['card']['why'],item['run'])
-        for ev in events:
-            if ev['type']=='focus' and not ev.get('idea_id'):
-                for n,opt in enumerate(ev['options'],1):
-                    remember(ev['id']+'/'+str(n),opt['question'],'prior' if n==ev['selected'] else 'rejected',
-                             opt.get('drop',ev['reason']),None)
-            if path==p and ev['type']=='verdict' and ev.get('signal'):
-                signals.append(dict(id=ev['id'],idea=ev['idea'],run=ev.get('run'),**ev['signal']))
-    return dict(matches=sorted(out,key=lambda e:-e['similarity']),signals=signals,skipped=skipped,
-                scope='仅本机同根目录，按文字近似查重。旧结论、相似性和异常都是待复核的线索。')
+    return dict(**trail.search(projects,p,query,limit,ledger,key_of),skipped=skipped)

@@ -93,7 +93,7 @@ def execute(cmd,*,wd,seconds=180,env=None,stream=False):
 
 def prior_package(registry):
     # Match complete published builds, including a 3.0 core installed over a 2.1 runtime.
-    for path in ('previous340.json','previous330.json','previous320.json','previous310.json','previous301.json','previous30.json','previous21.json'):
+    for path in ('previous350.json','previous340.json','previous330.json','previous320.json','previous310.json','previous301.json','previous30.json','previous21.json'):
         source=read(RES/path)
         if registry.get('package')==source['package']:
             return source
@@ -163,7 +163,7 @@ def fetch(urls,target,cap,verify):
         need(url.startswith(('https://codeload.github.com/','https://github.com/','https://media.icml.cc/','https://registry.npmjs.org/')), 'Unsupported source')
         temp=target.with_name('.part-'+uuid.uuid4().hex)
         try:
-            request=urllib.request.Request(url,headers={'User-Agent':'Astra-Research-Setup/3.5.0'})
+            request=urllib.request.Request(url,headers={'User-Agent':'Astra-Research-Setup/3.6.0'})
             total=0
             log('  Download',url)
             with urllib.request.urlopen(request,timeout=100) as response, temp.open('xb') as out:
@@ -388,9 +388,9 @@ def publish(staged,plan,settings,proof,cached=None):
             proof=test_install(ROOT,settings)
             log('[6/6] Confirming upgrade')
         info=json.loads(execute([settings['python'],'-X','utf8','-B',ROOT/CORE/'scripts/research.py','doctor'],wd=STORE))
-        need(info['version']=='3.5.0' and info['gallery_index'] and info['icml_2027_local'] and Path(info['figure_python'])==Path(settings['python']),'Installed component check failed')
+        need(info['version']=='3.6.0' and info['gallery_index'] and info['icml_2027_local'] and Path(info['figure_python'])==Path(settings['python']),'Installed component check failed')
         need(all(Path(info['optional_skills'][n]).resolve()==(ROOT/n/'SKILL.md').resolve() for n in NAMES if n!=CORE),'Tool routing mismatch')
-        save(STORE/'installed.json',dict(release='3.5.0',package=sha(HERE/'checksums.json'),installed=installed,
+        save(STORE/'installed.json',dict(release='3.6.0',package=sha(HERE/'checksums.json'),installed=installed,
                          settings=settings,proof=proof,backup=str(backups) if moved else None))
     except BaseException:
         for n in reversed(updated):
@@ -424,7 +424,7 @@ def install_new(plan):
         if kit.exists():
             need(inventory(kit)==inventory(stage/'toolkit'),'Different toolkit in the new runtime. Files have been preserved.')
         else:(stage/'toolkit').rename(kit)
-        settings.update(toolkit=str(kit),version='3.5.0')
+        settings.update(toolkit=str(kit),version='3.6.0')
         for n in (CORE,CNS,FIG):save(stage/'skills'/n/'runtime.json',settings)
         log('[5/6] Producing trial figures and checking gallery, equations, PDF, PPTX and manuscript checks')
         proof=test_install(stage/'skills',settings)
@@ -466,7 +466,7 @@ def main():
             if prior_package(registry):
                 replace_core_only(plan,registry)
             else:install_new(plan)
-    log('READY. Astra Research 3.5.0. Open a new Codex chat, choose Persistent and type $astra-research plus your topic.')
+    log('READY. Astra Research 3.6.0. Open a new Codex chat, choose Persistent and type $astra-research plus your topic.')
 
 
 if __name__=='__main__':

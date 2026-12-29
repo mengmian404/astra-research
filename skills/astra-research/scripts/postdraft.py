@@ -428,7 +428,25 @@ def metric(p,file,keys):
     return value
 
 
-def located(p,info,n,pages):
+def report_unit(s):
+    """Only unambiguous declarations. Unlabelled columns still require visual review."""
+    s=normalized(s or '').rstrip('.')
+    if s in ('ratio','fraction','proportion','rate [0,1]','0-1','0–1','[0,1]','比例','小数','比率'):return 'ratio'
+    if s in ('percentage points','percentage point','percent points','pp','p.p','百分点'):return 'pp'
+    if s in ('%','pct','percent','percentage','per cent','百分比','百分率'):return 'percent'
+    return None
+
+def intact(left,right,unit):
+    if re.search(r'(?:[\d.+\-]|\d[,，]|\d(?:\.\d*)?[eE][+-]?\s*)$',left):return False
+    if re.match(r'(?:\d|[.,，]\d|[Ee][+-]?\d)',right):return False
+    suffix=normalized(right)
+    shown=None
+    if re.match(r'(?:percent(?:age)?\s+points?\b|pp\b|百分点)',suffix):shown='pp'
+    elif re.match(r'(?:%|percent(?:age)?\b|pct\b|百分比|百分率)',suffix):shown='percent'
+    expected=report_unit(unit)
+    return not shown or not expected or shown==expected
+
+def located(p,info,n,pages,unit=None):
     """Verify a specific extracted line or a small PDF cell. Meaning still needs visual review."""
     if not info['pdf'].get('pages'):
         return False
@@ -455,8 +473,7 @@ def located(p,info,n,pages):
         require(pattern.count('{value}')==1 and re.search(r'\w',pattern.replace('{value}','')),
                 '用 {value} 标示数字，并保留完整行的上下文')
         left,right=pattern.split('{value}')
-        if re.search(r'[\d.+\-]$',left) or re.match(r'(?:\d|\.\d|[Ee][+-]?\d)',right):return False
-        return pages[idx-1].count(left+value+right)==1
+        return intact(left,right,unit) and pages[idx-1].count(left+value+right)==1
     box=mark['box']
     require(isinstance(box,list) and len(box)==4 and all(type(v) in (int,float) and math.isfinite(v) for v in box),
             'box 使用 PDF 点坐标 [x0,y0,x1,y1]')
@@ -464,8 +481,12 @@ def located(p,info,n,pages):
         pg=doc[idx-1]
         rect=pymupdf.Rect(box)
         require(not rect.is_empty and pg.rect.contains(rect),'定位框超出页面或为空')
-        words=[w for w in pg.get_text('words') if rect.intersects(pymupdf.Rect(w[:4]))]
-        return len(words)==1 and rect.contains(pymupdf.Rect(words[0][:4])) and norm(words[0][4])==value
+        tokens=pg.get_text('words')
+        words=[w for w in tokens if rect.intersects(pymupdf.Rect(w[:4]))]
+        if len(words)!=1 or not rect.contains(pymupdf.Rect(words[0][:4])) or norm(words[0][4])!=value:return False
+        w=words[0]
+        following=[x[4] for x in tokens if x[5:7]==w[5:7] and w[7]<x[7]<=w[7]+2]
+        return intact('',' '+' '.join(following),unit)
 
 
 def compare(p,info,packet,blockers):
@@ -517,8 +538,10 @@ def compare(p,info,packet,blockers):
             if not equal:
                 blockers.append('数值不符 · '+msg)
             pending.discard((n['confirm'],tuple(n['keys']),tuple(n['check_keys'])))
-            if not located(p,info,n,pages):
-                blockers.append('稿件中未检出登记值或位置不唯一，请按原页行文或单元格补齐 anchor · '+msg)
+            unit=next((m.get('unit') for m in pair.get('metrics',[]) if m['keys']==n['keys']
+                       and m['check_keys']==n['check_keys']),None)
+            if not located(p,info,n,pages,unit):
+                blockers.append('稿件中未检出登记值的完整数字、位置不唯一或单位冲突，请核对原行或单元格与 anchor · '+msg)
         covered.add(cid)
     for co,key,check_key in sorted(pending,key=str):
         blockers.append('未覆盖冻结主指标 · '+co+' · '+str(key)+' / '+str(check_key))

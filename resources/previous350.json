@@ -1,0 +1,31 @@
+{
+  "package": "f69da646ede05776dda7ec9f72a0c5fe8a93c6abc1f931bee9e4c6d5ee9f4bab",
+  "core": {
+    "SKILL.md": "e25d7daf130f2dc2c05038dc6e48ca4b8dfd161bb0691e41e5a1303307fbed20",
+    "agents/openai.yaml": "8a697fe976159ac5f4e23ef8525e347ee89a2c60fbb76798ea3b07d3380d6033",
+    "references/checkpoints.md": "6d15bacd83467ccfc4eb2f095782c488ddaa3c23831f959b1d9610cf23ff5df8",
+    "references/design.md": "106f41d72c66357ba9349cbacd4d187775ab54ad441c1aaa049e974d9090ab66",
+    "references/discovery.md": "85e84a03ee019bbdcdca0d96799b6165ea37112f7a78c9cb9dc47ee0f81760e4",
+    "references/operations.md": "f878f04b2ddd41d14bbe9adcebe8235ece0ec6b122ac53b5cfd36e4b82bb4e22",
+    "references/paper.md": "f1b4ae60dc5de435f9320381b584a0d6c414e18017516ca56deffc1bc57383d6",
+    "references/postdraft.md": "d68d575fff4d5dd992efd56b56cf17fd4fce37796b0b6a8bd8506b4a5edc94c6",
+    "references/quality.md": "04d3954a94516232df38b0f9d4a1988b9cc33a809369e6c54d548815d0dcdec7",
+    "scripts/assurance.py": "25ca15413df150171408da8be6a1c98d873e656b414c0656feae043ef211abe8",
+    "scripts/delivery.py": "f95e2c72604a392cb6bb8aa47c81a448a9ec0eb6af2f8fce307928d81a77c194",
+    "scripts/direction.py": "80921475c15f37a3db56d7bcbfe7dc10c28ac684a9634b08b72ee54a6ea421cf",
+    "scripts/discovery.py": "9db9c5a7f237aa29a9d7b95a7c3da24170fe9a0ace660b26629682955fb226f7",
+    "scripts/execute.py": "4be5723557188524020c202a267927519f63bcc53d59fdfcc447fa43c3b5ad42",
+    "scripts/extras.py": "57b8337f81bda1228f688e796f412e7c59a4393cd3c81d81e8f1da7d8f91faf4",
+    "scripts/handoff.py": "4189b82014a197f526d7cd68a2326e2d826e2c149a072496aea305e550262ec5",
+    "scripts/journal.py": "0b504766b98e2356bfff14c0cbd313089240df9c53438bae24a4403632500359",
+    "scripts/manuscript.py": "31bc8dc1f07d4a4cfb75e73dd699e78d52978d7828695770f6a12bc81285a5f1",
+    "scripts/perspectives.py": "d97d14e3fecde19e78aa7991609ea70861beb83e7580dea975530e01efe542b4",
+    "scripts/postdraft.py": "cb72fe7515830fd79821fa242ac9044e0abb6ff068187eaca36c454633c4cb26",
+    "scripts/protocol.py": "2acfe36d6ba84f5b9608e98bb068ab7372c471dcac42710cdb7c7480b52da66e",
+    "scripts/quality.py": "dc0ad8d6b5c67466319d68844410075404f2378961b6ba5a431b12eb4803c12d",
+    "scripts/research.py": "9653ae2b13bd9d13c6a80b33251f499bd59f5b0bc3cbc0fa002802c4c3119c14",
+    "scripts/revisions.py": "5833bdc4136d46c455af6a62344157998e0deaa464de54ffd6071f3e0b4ccb83",
+    "scripts/runtime_check.py": "0e630be596db2493e75516eba2993e683e699d6c136c1d40cc7d87db7219ed8f",
+    "scripts/trace_entry.py": "49de3367da7e7eaff62a9672e727fc450ce92ba909f40e9fe0d7ec1e60accda1"
+  }
+}
