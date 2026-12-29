@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = '3.1.0'
+VERSION = '3.2.0'
 SCHEMA = 'astra-research/1'
 KIND = ('auto', 'empirical', 'theory', 'survey')
 LOG = 'events.jsonl'
@@ -150,7 +150,7 @@ def continuous(cfg,rows):
                  if r['type']=='limits' and 'until_reserve' in r),cfg.get('until_reserve',False))
 
 def workspace(base,topic,venue,kind,budget,force=False,*,started_at=None,wall_seconds=None,reserve_seconds=None,
-              mode=None,until_reserve=None):
+              mode=None,until_reserve=None,paper_workflow=False):
     from protocol import window,current_window
     title=text(topic,'研究方向',4000)
     venue=text(venue,'会议',160)
@@ -187,6 +187,7 @@ def workspace(base,topic,venue,kind,budget,force=False,*,started_at=None,wall_se
             from discovery import sized_budget
             chosen_limits=sized_budget(timebox,budget,keep_going)
         cfg=dict(schema=SCHEMA,version=VERSION,protocol=3,mode=mode,created=now(),key=key,topic=title,venue=venue,kind=kind,budget=chosen_limits,window=timebox)
+        if paper_workflow:cfg['paper_workflow']=True
         if mode=='discover':cfg['until_reserve']=keep_going
         temp=inside(base,'.init-'+uuid.uuid4().hex[:12],exists=False)
         temp.mkdir()
@@ -353,7 +354,25 @@ def summary(p,cfg,rows,deep=False,*,include_draft=True):
         draft=progress(p,cfg,rows,timing,hist,issues,deep)
         if draft and not (hist['pending'] or issues) and (not route or route['action'] in ('done','report')):
             nextstep=draft['instruction']
+    from quality import planning,last_agreement
+    from handoff import brief_state
+    brief=brief_state(rows,cfg)
+    co=next((e for e in reversed(current_ok) if e['phase']=='confirm'),None)
+    rec=last_agreement(branch,co) if co else None
+    eligible=not (hist['pending'] or issues) and timing['stage'] not in ('expired','clock_error')
+    if co and (not rec or rec['status'] not in ('match','legacy')):
+        todo.append(co['id']+' 缺独立且一致的复算，核查输入、代码、单位与预定误差')
+        if eligible and not route:nextstep=todo[-1]
+    elif brief['required'] and eligible and (not route or route['action'] in ('done','report')):
+        ready=bool(facts and (route or rec or any(e['level'] in ('literature','theory') for e in facts)))
+        if ready and not brief['current']:
+            nextstep='写稿前按 references/quality.md 复核研究增量与主表，执行 brief。'
+        elif brief['current'] and brief['decision']=='park':
+            nextstep='贡献审查暂缓写稿，先处理记录的缺口或交付已有证据。'
+        elif brief['current'] and not draft:
+            nextstep='依贡献审查限定的范围写稿，编译后立即启动 preflight 和 audit。'
     return dict(project=str(p),discovery=route,postdraft=draft,topic=cfg['topic'],venue=cfg['venue'],kind=cfg['kind'],recent_window_inclusive=recent,
+                planning=planning(cfg,rows,timing,hist),brief=brief,reconciliation=rec,paper_workflow=bool(cfg.get('paper_workflow')),
                 counts=dict(sources=len(sources),source_files=local_count,source_urls=urls,full_or_primary=len(full),claims_with_basis=len(facts),successful_commands=len(completed),
                 unsuccessful_commands=len(cat('run'))-len(completed),review_records=len(reviewed)+len(rounds),
                 research_reviews=len(reviewed),draft_reviews=len(rounds),events=len(rows)),
@@ -387,6 +406,13 @@ def render(p,cfg,rows):
         lines+=['## 成稿核查','',safe(d['instruction']),'',
                 f"研究审查 {state['counts']['research_reviews']} 条，成稿核查 {state['counts']['draft_reviews']} 轮。作者尚未签字。",'']
         if d.get('report'):lines+=[f"[查看本版核查记录]({d['report']})",'']
+    if state['brief']['current']:
+        lines+=['[写稿前的贡献与证据审查]('+state['brief']['report']+')','']
+    if state['planning']['suggestions']:
+        lines+=['## 预算与选题建议','',*['- '+safe(x) for x in state['planning']['suggestions']],'']
+    for entry in rows:
+        if entry['type']=='rebuttal':
+            lines+=['[审稿意见处理记录]('+entry['report']+')','']
     if w['deadline']:
         lines.extend([f"任务起点 {w['started_at']}。探索截至 {w['explore_until']}，总时限至 {w['deadline']}。以 status 的实时时钟为准。",''])
     c=state['counts']

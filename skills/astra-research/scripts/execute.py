@@ -5,6 +5,7 @@ from pathlib import Path
 from journal import (sha,load,now,inside,changes,evidence,require,text,add,limits,write_json,normalized,
                      obj_hash)
 from protocol import validate_design,allowed_seconds,current_focus
+import quality
 
 def freeze(p,cfg,rows,file):
     from discovery import guard_freeze
@@ -38,6 +39,11 @@ def freeze(p,cfg,rows,file):
     for r in rows:
         if r['type']=='freeze':
             require(r['plan_hash']!=obj_hash([plan,locked]),'该版本已经冻结，可继续使用 '+r['id'])
+    split=quality.split_check(p,rows,data_map,plan.get('split_keys'),full=bool(cfg.get('paper_workflow')))
+    audit=quality.assess(p,cfg,rows,plan,(current_focus(rows) or {}).get('id'))
+    if audit and audit['precision']['kind']=='paired':
+        require(audit['precision']['planned_pairs']<=(split['groups'] or split['samples']),'独立单位数量不足，不能用同一组内的重复行充数')
+    require(not changes(p,locked),'核查期间输入发生变化')
     ident='P%03d'%(1+sum(r['type']=='freeze' for r in rows))
     directory=inside(p,'plans/'+ident,exists=False);directory.mkdir(parents=True,exist_ok=False)
     dest=directory/'plan.json'
@@ -45,11 +51,11 @@ def freeze(p,cfg,rows,file):
     require(load(dest)==plan,'计划在冻结过程中变化')
     meta=dict(type='freeze',id=ident,question=plan['question'],files=evidence(p,[dest.relative_to(p).as_posix()]),
           evaluator=inside(p,target).relative_to(p).as_posix(),locked=locked,holdout=plan['holdout'],identity=identity,
-          data_hashes=data_hashes,design_recorded=design,plan_hash=obj_hash([plan,locked]),
+          data_hashes=data_hashes,design_recorded=design,plan_hash=obj_hash([plan,locked]),split=split,audit=audit,
           focus_id=(current_focus(rows) or {}).get('id'))
     write_json(directory/'locked.json',meta)
     add(p,cfg,rows,meta)
-    return {'plan':ident,'frozen_files':list(locked),'design_recorded':design,'origin':str(dest),
+    return {'plan':ident,'frozen_files':list(locked),'design_recorded':design,'origin':str(dest),'split':split,'audit':audit,
             'scope':'本机快照。字段和哈希不能证明采样独立、精度充分或此前未见过测试集。'}
 
 def time_used(limits_now):
@@ -101,6 +107,8 @@ def run(p,cfg,rows,args):
         require(not args.plan,'开发阶段不能读取冻结确认计划。只传开发输入')
         reserved={digest for e in rows if e['type']=='freeze' for digest in e['data_hashes']}
         require(not reserved.intersection(locked.values()),'开发输入与已冻结的确认集重合，请隔离两者')
+        for keys in {tuple(sorted((e.get('split') or {}).get('keys',{}).items())) for e in rows if e['type']=='freeze'}:
+            quality.split_check(p,rows,locked,dict(keys),reverse=True)
     if args.plan:
         plan=next((r for r in rows if r['type']=='freeze' and r['id']==args.plan),None)
         require(plan,'找不到冻结计划')
@@ -127,6 +135,8 @@ def run(p,cfg,rows,args):
         require(args.plan,'确认运行需要 --plan P编号')
         require(code_rel==plan['evaluator'],'确认运行必须使用冻结的评价入口')
         require(params==load(inside(p,'plans/'+args.plan+'/plan.json')).get('args',[]),'命令参数与冻结计划不符')
+        quality.split_check(p,rows,[k for k,h in plan['locked'].items() if h in plan['data_hashes']],
+                            (plan.get('split') or {}).get('keys'),full=bool(cfg.get('paper_workflow')))
         earlier={r['plan'] for r in rows if r['type']=='run_start' and r['phase']=='confirm'}
         for r in rows:
             if modern and r['type']=='run_start' and r['phase']!='confirm':
@@ -184,10 +194,17 @@ def run(p,cfg,rows,args):
     elapsed=round(time.monotonic()-start,4)
     end=dict(id=ident,phase=phase,plan=args.plan,status=status,reason=reason,returncode=returncode,
              seconds=elapsed,outputs=outputs,finished=now(),**recheck)
+    if phase=='check' and status=='ok':
+        focus=recheck.get('focus_id',(current_focus(rows) or {}).get('id'))
+        end['agreement']=quality.reconcile(p,rows,descriptor,result,focus)
+        if end['agreement']['status']=='mismatch':
+            reason='确认与复算数值不符，请检查统计口径、单位或实现，不能结题。'
+            end['reason']=reason
     write_json(directory/'run.json',{**descriptor,**end})
     add(p,cfg,rows,dict(type='run',**end))
     return {'run':ident,'result':str(result)if status=='ok'else None,'status':status,'reason':reason,
-            'seconds':elapsed,'record':str(directory/'run.json'),'verified':False,**recheck}
+            'seconds':elapsed,'record':str(directory/'run.json'),'verified':False,
+            **({'agreement':end['agreement']} if 'agreement' in end else {}),**recheck}
 
 def interrupt(p,cfg,rows,ident,reason):
     state=limits(cfg,rows)

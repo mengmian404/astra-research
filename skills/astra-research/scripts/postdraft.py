@@ -38,7 +38,7 @@ STEPS = {
     'human_review': '自动核查记录已齐，交给作者人工终审。停止在此，不签字、不上传、不投稿。',
 }
 RESEARCH = {'run', 'run_start', 'freeze', 'claim', 'source', 'gap', 'resolve', 'ai',
-            'focus', 'batch', 'verdict', 'review', 'resume_queue'}
+            'focus', 'batch', 'verdict', 'review', 'resume_queue','brief'}
 INCLUDES = {'.tex', '.bib', '.bbl', '.sty', '.cls', '.bst', '.pdf', '.png', '.eps',
             '.jpg', '.jpeg', '.svg', '.zip', '.csv', '.json', '.tsv', '.py', '.md'}
 
@@ -178,6 +178,12 @@ def inventory(p,cfg,rows,options,draft,triage):
             blockers.append('发现模式尚无完成复核的课题')
     claims={r['id']:r for r in active if r['type']=='claim' and r['level']!='hypothesis'
             and r.get('focus_id') in selected}
+    brief=state['brief']
+    if brief['required']:
+        if not brief['current'] or brief['decision']=='park':
+            blockers.append('缺有效写稿决定，须先执行 brief 或解决其中的缺口')
+        elif brief['kind']!=options['kind'] or set(selected)!=set(brief['focus']):
+            blockers.append('稿件范围不同于写稿前审查，请按实际分支和类型重做 brief')
     sources={r['id']:r for r in active if r['type']=='source' and r['depth'] in ('full','primary')}
     if not sources:
         blockers.append('缺少可定位的全文或一手资料')
@@ -202,6 +208,12 @@ def inventory(p,cfg,rows,options,draft,triage):
             confirms=[e for e in good if e['phase']=='confirm']
             if confirms and not any(e['phase']=='check' and e['seq']>confirms[-1]['seq'] for e in good):
                 blockers.append(label+' 缺少最近确认后的复算')
+            elif confirms:
+                from quality import last_agreement
+                rec=last_agreement(branch,confirms[-1])
+                if not rec or (rec['status']!='legacy' or brief['required']) and (
+                        rec['status']!='match' or rec.get('confirm')!=confirms[-1]['id']):
+                    blockers.append(label+' 最近一次确认与复算未对齐，先查原始数据和指标')
     pdf=pdf_info(inside(p,options['pdf']) if options['pdf'] else None,blockers,alerts)
     # This is a triage pass, not a TeX interpreter. Never follow paths supplied by macros.
     stripped=[]
@@ -238,6 +250,9 @@ def inventory(p,cfg,rows,options,draft,triage):
             continue
         raw='runs/'+co['id']+'/'+starts[co['id']]['output']
         for ck in runs.values():
+            agreement=ck.get('agreement',{})
+            if agreement and (agreement['status']!='match' or agreement.get('confirm')!=co['id']):
+                continue
             if (ck['phase']=='check' and ck['status']=='ok' and ck['seq']>co['seq']
                     and co.get('focus_id')==ck.get('focus_id') and ck.get('plan') in (None,co['plan'])
                     and raw in starts[ck['id']]['inputs']
@@ -245,8 +260,9 @@ def inventory(p,cfg,rows,options,draft,triage):
                 recounted='runs/'+ck['id']+'/'+starts[ck['id']]['output']
                 linked=[k for k,c in claims.items() if c['level']=='observed'
                         and {raw,recounted}.intersection(c['files']) and c.get('focus_id')==co.get('focus_id')]
-                pairs.append(dict(claims=linked,confirm=co['id'],check=ck['id'],outputs=[raw,recounted]))
-    return dict(venue=cfg['venue'],options=options,selected=selected,draft=draft,pdf=pdf,
+                pairs.append(dict(claims=linked,confirm=co['id'],check=ck['id'],outputs=[raw,recounted],
+                                  metrics=agreement.get('metrics',[]) if agreement.get('predeclared') else []))
+    return dict(venue=cfg['venue'],options=options,selected=selected,draft=draft,pdf=pdf,brief=brief,
                 claims=claims,sources=sources,citations=sorted(cites),runs=runs,comparison_candidates=pairs,
                 ai=[r['text'] for r in active if r['type']=='ai'],
                 blockers=blockers,alerts=alerts,static_report=Path(triage['report']).relative_to(p).as_posix())
@@ -364,17 +380,44 @@ def metric(p,file,keys):
     return value
 
 
-def numeric_tokens(p,info):
-    """A presence check only. The reviewer must still check the indicated cell and units."""
-    body=''
-    if info['pdf'].get('pages'):
-        import pymupdf
-        with pymupdf.open(str(inside(p,info['options']['pdf']))) as pdf:
-            body='\n'.join(page.get_text() for page in pdf)
-    if not body.strip():
-        body='\n'.join(re.sub(r'(?<!\\)%[^\n]*','',inside(p,name).read_text(encoding='utf-8-sig',errors='replace'))
-                        for name in info['draft'] if name.lower().endswith('.tex'))
-    return set(re.findall(r'(?<![\d.])-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?',body.replace('−','-')))
+def located(p,info,n,pages):
+    """Verify a specific extracted line or a small PDF cell. Meaning still needs visual review."""
+    if not info['pdf'].get('pages'):
+        return False
+    import pymupdf
+    import math
+    def norm(s):
+        return ' '.join(s.replace('−','-').split())
+    value=n['printed']
+    if not pages:
+        with pymupdf.open(str(inside(p,info['options']['pdf']))) as doc:
+            pages.extend([[norm(s) for s in pg.get_text().splitlines()] for pg in doc])
+    mark=n.get('anchor')
+    if mark is None:
+        # Retain compatibility only for legacy single-number fixtures.
+        values=re.findall(r'(?<![\w.])-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?!\w)',
+                          '\n'.join(x for pg in pages for x in pg))
+        return not info.get('brief',{}).get('required') and values==[value]
+    require(isinstance(mark,dict) and set(mark) in ({'page','line'},{'page','box'}),
+            'anchor 需要 page 和整行模板 line 或单元格坐标 box')
+    idx=mark['page']
+    require(type(idx) is int and 1<=idx<=len(pages),'页码从 1 开始')
+    if 'line' in mark:
+        pattern=norm(text(mark['line'],'PDF 行'))
+        require(pattern.count('{value}')==1 and re.search(r'\w',pattern.replace('{value}','')),
+                '用 {value} 标示数字，并保留完整行的上下文')
+        left,right=pattern.split('{value}')
+        if re.search(r'[\d.+\-]$',left) or re.match(r'(?:\d|\.\d|[Ee][+-]?\d)',right):return False
+        return pages[idx-1].count(left+value+right)==1
+    box=mark['box']
+    require(isinstance(box,list) and len(box)==4 and all(type(v) in (int,float) and math.isfinite(v) for v in box),
+            'box 使用 PDF 点坐标 [x0,y0,x1,y1]')
+    with pymupdf.open(str(inside(p,info['options']['pdf']))) as doc:
+        pg=doc[idx-1]
+        rect=pymupdf.Rect(box)
+        require(not rect.is_empty and pg.rect.contains(rect),'定位框超出页面或为空')
+        words=[w for w in pg.get_text('words') if rect.intersects(pymupdf.Rect(w[:4]))]
+        return len(words)==1 and rect.contains(pymupdf.Rect(words[0][:4])) and norm(words[0][4])==value
 
 
 def compare(p,info,packet,blockers):
@@ -384,13 +427,16 @@ def compare(p,info,packet,blockers):
     if info['options']['kind']!='empirical':
         require(not numbers,'实证指标需按 empirical 核查')
         return []
-    tokens=None
+    pages=[]
     pairs={(x['confirm'],x['check']):x for x in info['comparison_candidates']}
+    pending={(x['confirm'],tuple(m['keys']),tuple(m['check_keys']))
+             for x in pairs.values() for m in x.get('metrics',[])
+             if any(packet['claims'][cid]['verdict']=='supported' for cid in x['claims'])}
     results=[]
     covered=set()
     for n in numbers:
         required={'claim','confirm','check','location'}
-        require(isinstance(n,dict) and set(n) in (required|{'keys','check_keys','printed'},required|{'manual'}),
+        require(isinstance(n,dict) and set(n)-{'anchor'} in (required|{'keys','check_keys','printed'},required|{'manual'}),
                 '请核对 comparisons 的字段')
         cid=n['claim']
         claim=info['claims'].get(cid)
@@ -402,6 +448,7 @@ def compare(p,info,packet,blockers):
         require(all(f in info['runs'][n[k]]['outputs'] for f,k in zip(files,('confirm','check'))),'未登记原始输出')
         label=' · '.join([cid,text(n['location']),n['confirm'],n['check']])
         if 'manual' in n:
+            require(not pair.get('metrics'),'已冻结的主指标必须按登记路径复核')
             require(n['manual'] in packet['checks']['reproduce']['files'] and n['manual'] not in files,
                     '非标指标需附含逐项复算及差异说明的核查文件')
             results.append(label+' · 依据书面复算记录，未自动比数 · '+n['manual'])
@@ -421,11 +468,12 @@ def compare(p,info,packet,blockers):
             results.append(msg)
             if not equal:
                 blockers.append('数值不符 · '+msg)
-            if tokens is None:
-                tokens=numeric_tokens(p,info)
-            if printed not in tokens:
-                blockers.append('稿件中未检出登记值，需核对原页或提供非标复算记录 · '+msg)
+            pending.discard((n['confirm'],tuple(n['keys']),tuple(n['check_keys'])))
+            if not located(p,info,n,pages):
+                blockers.append('稿件中未检出登记值或位置不唯一，请按原页行文或单元格补齐 anchor · '+msg)
         covered.add(cid)
+    for co,key,check_key in sorted(pending,key=str):
+        blockers.append('未覆盖冻结主指标 · '+co+' · '+str(key)+' / '+str(check_key))
     for cid,claim in info['claims'].items():
         if claim['level']=='observed' and packet['claims'][cid]['verdict']=='supported' and cid not in covered:
             blockers.append(cid+' 缺少确认和复算的数值对照')
@@ -489,6 +537,10 @@ def validate(p,rows,scan,info,data):
             blockers.append(k+' · '+v+' · '+item['reason'])
     if set(info['selected'])-supported:
         blockers.append('所选分支缺少复核后仍有证据支持的核心贡献')
+    if info.get('brief',{}).get('required'):
+        kept={k for k,c in info['claims'].items() if c['level']==main and data['claims'][k]['verdict']=='supported'}
+        if kept!=set(info['brief'].get('claims') or []):
+            blockers.append('论文核心主张已变化，重新执行 brief 确认贡献范围')
     results=compare(p,info,data,blockers)
     # Manuscripts are mutable between revisions. Their hashes live in the scan snapshot.
     files={k:v for k,v in files.items() if k not in scan['draft']}

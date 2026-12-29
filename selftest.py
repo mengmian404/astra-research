@@ -175,6 +175,7 @@ if n!=data['count'] or n!=4: raise ValueError('Mismatched counts')
 Path(os.environ['ASTRA_RESULT']).write_text(json.dumps(dict(n=n)))
 """)
     check=act('run','--phase','check','--script',review,'--input',raw_path,'--',raw_path)
+    expect(check['agreement']['status']=='match' and check['agreement']['confirm']==raw['run'],'Independent recount matches confirmation')
     proof=write('review.md','Verified a single integer list using a separate counting method. Installation test only.')
     act('record','--file',p/write('evidence.json',[
         dict(type='review',text='Restricted to the local fixture',role='self',files=[proof]),
@@ -202,6 +203,9 @@ def main():
     launch=cli('start','--topic','Offline self-test for memory use in small-batch inference')
     p=Path(launch['project'])
     expect(launch['created'] and p.parent==OUT/'research','Single direction')
+    manuscript=cli('start','--topic','Offline empty manuscript workflow','--mode','fixed','--paper-workflow')
+    expect(manuscript['paper_workflow'] and manuscript['brief']['required'] and not manuscript['brief']['current']
+           and manuscript['submission']=='HOLD' and 'planning' in manuscript,'Manuscript safeguards and author hold')
     data=plot()
     fig=diagram()
     (p/'method-en.txt').write_text('Autoregressive text decoding with distributed memory management of key value caches and mixed batch scheduling for language model inference.',encoding='utf8')

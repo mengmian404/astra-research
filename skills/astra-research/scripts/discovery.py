@@ -83,6 +83,10 @@ def balance(cfg,rows):
     stage=tm['stage']
     # Reserve two calls and a fraction of local execution for blind confirmation and recomputation.
     reserve=hist['limit']['seconds']/3
+    if cfg.get('paper_workflow'):
+        from quality import planning
+        timing=planning(cfg,rows,tm,hist)
+        reserve=max(reserve,timing['projected_confirmation_pair_seconds'] or 0)
     pool=max(0.0,rem-reserve)
     if wall is not None:pool=min(pool,wall)
     slots=max(0,left['runs']-2)
@@ -166,7 +170,14 @@ def guidance(cfg,rows):
         plans=[r['id'] for r in branch if r['type']=='freeze']
         if 'confirm' in phases:
             confirm=next(r for r in reversed(passed) if r['phase']=='confirm')
-            if any(r['phase']=='check' and r['seq']>confirm['seq'] for r in passed):
+            from quality import last_agreement
+            agreement=last_agreement(branch,confirm)
+            if agreement:
+                state['agreement']=agreement
+            if agreement and agreement['status'] not in ('match','legacy'):
+                return send('recompute' if b['left']['runs'] and b['left']['seconds']>.05 else 'report',
+                            '最近复算未通过或仅为重放。核实原始输出与单位，修复后独立复算，无法验证时保留缺口。')
+            if agreement and any(r['phase']=='check' and r['seq']>confirm['seq'] for r in passed):
                 last_check=max(e['seq'] for e in passed if e['phase']=='check')
                 if b['left']['reviews']<=0 and not any(e['type']=='review' and e['seq']>last_check for e in branch):
                     return send('report','书面审查额度已用完，标明尚未完成审查。不得把未审查的结果标为已完成。')
@@ -396,6 +407,9 @@ def record_verdict(p,cfg,rows,obj,*,automatic=False):
         for n in ('objection','response'):extra[n]=text(obj.get(n),n)
         require(normalized(extra['objection'])!=normalized(extra['response']),'请具体回答最强拒稿理由')
     if action=='deepen':
+        if cfg.get('paper_workflow'):
+            require(any(e['type']=='source' and e['depth'] in ('full','primary') and e['id'] in sources
+                        for e in live(rows)),'加大投入前在 judge 的 sources 登记最近邻一手依据，并解释与原问题的差别')
         require(item['status'] in ('pilot','challenge') and hit['phase']=='explore','选用本题的一次成功小试')
         require(executed[-1]['id']==run_id,'请先解释或修复最近运行，按本题最新结果裁决')
         allowed_seconds(cfg,rows,'focus')
@@ -403,6 +417,10 @@ def record_verdict(p,cfg,rows,obj,*,automatic=False):
     if action=='finish':
         require(item['status']=='validate' and hit['phase']=='check' and guidance(cfg,rows)['action']=='review',
                 '完成需要本题基线、冻结确认和之后的复算')
+        agreement=guidance(cfg,rows).get('agreement',{})
+        require(agreement.get('run')==run_id and agreement.get('status') in ('match','legacy'),'必须引用最近确认之后通过的独立复算')
+        if cfg.get('paper_workflow'):
+            require(agreement.get('status')=='match' and not any(e['type']=='gap' for e in branch),'先核对本题主指标与未结缺口')
         require(any(e['type']=='review' and e['seq']>hit['seq'] for e in branch),'复算之后保留真实的书面审查记录')
         require(any(e['type']=='claim' and e['level']=='observed' and e['files'] for e in branch),'缺少有依据的观察主张')
         require(any(e['type']=='ai' for e in live(rows)),'缺少 AI 用途与复核记录')

@@ -1,5 +1,7 @@
 # 从研究方向选出一个值得验证的问题
 
+按[论文质量核查](quality.md)保存原问题、最近邻能回答的范围和最便宜的反证。扩题前先查失败原因。若评审打分上升的同时贡献缩小，按真实差异重新裁决。
+
 ## 先做最便宜的判别
 
 - 优先读 `start` 或 `doctor` 返回的 `good-question/SKILL.md`。按需取其 `references/source-audit.md`、`platt-strong-inference.md` 和 `editor-desk-reject.md`。将建议的试验周期缩放到本次预算，有明确课题就检验它本身。路径不可用时直接按下面的要点做。

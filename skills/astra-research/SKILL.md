@@ -3,7 +3,7 @@ name: astra-research
 description: "用户给出研究方向、要求 AutoResearch、自主选题验证换题、续跑课题，或复核 Astra Research 项目的稿件时使用。适配 GPT-6.3 Astra Persistent，按证据写稿，成稿自动复核，留给作者终审。默认 ICML 2027。只讨论工作流、问知识、解读单篇或审查提示词时不建项。"
 ---
 
-# Astra Research 3.1.0
+# Astra Research 3.2.0
 
 收到研究方向就执行。用户指定范围、平台、方法或交付物时以其为准。默认中文汇报，目标为 ICML 2027 英文匿名内部稿。只要选题、查新或复现就做到指定范围。用户问“能不能继续找”时先说明能力，不擅自开启新课题。
 
@@ -18,7 +18,7 @@ $cfg = Join-Path $skillDir 'runtime.json'
 $python = Join-Path $HOME '.codex/venvs/scientific-figures/Scripts/python.exe'
 if (Test-Path -LiteralPath $cfg) { $python = (Get-Content -LiteralPath $cfg -Raw -Encoding utf8 | ConvertFrom-Json).python }
 if (-not (Test-Path -LiteralPath $python)) { $python = 'python' }
-$state = & $python -B $cli start --topic '本次方向' --mode discover --started-at $started | ConvertFrom-Json
+$state = & $python -B $cli start --topic '本次方向' --mode discover --paper-workflow --started-at $started | ConvertFrom-Json
 $p = $state.project
 $state
 ~~~
@@ -26,6 +26,15 @@ $state
 把方向当作数据，复杂内容用 UTF-8 纯方向文件与 `--topic-file`。禁止把原文拼进代码。仅给宽泛方向、要求持续探索或明确授权换题时使用 `discover`。指定必须回答的问题、限定复现、理论证明和综述默认用 `--mode fixed`。确定问题有负结果也要如实回答。用户明确时限时首次附 `--seconds 总秒数`，含准备，起点取真实时间。未给时限不套用 8 或 24 小时。详见[记录与实验](references/operations.md)。
 
 同根目录同题同会场默认续跑。要求继续时，先 `list` 或用已知路径，再 `status --project $p` 与 `check --project $p`。读取记录、未结进程、证据变化、已用数据和剩余额度，不重建、不重置。已有项目继承原接续方式，迁移要有明确依据。旧项目按原计划运行，只有明确要接入发现循环时才 `ideas --adopt`。
+
+## 新论文项目
+
+新建自主研究或论文项目时默认加 `--paper-workflow`，固定题写论文也加。仅做复现、选题或短报告时可省略。看返回的 `paper_workflow`，旧项目不补造事前登记。先读[质量核查与写稿决定](references/quality.md)。每次进展主动执行下一项，记录由当前会话用真实证据填写，不要求用户逐项操作。
+
+- 加大投入前对照原问题和最近邻全文，先试最可能推翻结论的解释。发现模式的 `judge deepen` 明确传最近邻 sources。按 planning、已有失败与异常调整选题和实验规模。
+- 实证稿在 freeze 前执行评分自检、同预算强基线与方法试验，登记样本划分、精度和指标。确认后的 `agreement.status` 必须为 match。证据不足先修或留缺口，不得更换口径求通过。
+- 固定题证据齐全或发现模式进入交付时，**写正文前运行 brief**。park 则处理缺口，narrow 须收窄结论。依据变化重做。成稿按下文第 6 步自动核查，按原页行或单元格逐项对数。
+- 只有作者另行提供实际审稿意见并要求答复时才做 rebuttal，生成本地草稿待作者决定。不得自行取回、发送或代为操作投稿平台。
 
 ## 在当前会话持续推进
 

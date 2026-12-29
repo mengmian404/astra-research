@@ -42,6 +42,7 @@ def parser():
     q.add_argument('--venue',default='ICML 2027');q.add_argument('--kind',choices=KIND,default='auto')
     q.add_argument('--mode',choices=('discover','fixed'),help='Default discover for new empirical/auto projects, fixed for theory/survey')
     q.add_argument('--new',action='store_true');budget_options(q);timing_options(q);discovery_options(q)
+    q.add_argument('--paper-workflow',action='store_true',help='Use calibrated experimental and contribution checks for a new manuscript project')
     q.add_argument('--started-at',help='Timezone-aware task start (ISO 8601). Resume always uses the recorded start')
     q=sub.add_parser('list',help='List the research folders under one root')
     q.add_argument('--root',type=Path,default=None)
@@ -90,6 +91,10 @@ def parser():
     q.add_argument('--kind',choices=KIND[1:],help='Resolve an auto project to a manuscript type')
     q=project('audit','Resume manuscript checks, or evaluate a completed evidence packet')
     q.add_argument('--file',help='Completed project-relative JSON packet')
+    for cmd,helptext in [('brief','Check the evidence for the proposed contribution before writing'),
+                         ('rebuttal','Register author-supplied reviews and prepare an unsigned response worksheet')]:
+        q=project(cmd,helptext)
+        q.add_argument('--file',required=True,help='Project-relative JSON')
     return cli
 
 def collection(a):
@@ -119,8 +124,11 @@ def main():
     if a.action=='start':
         topic=a.topic if a.topic is not None else a.topic_file.read_text(encoding='utf-8-sig')
         p,cfg,rows,created=workspace(collection(a),topic,a.venue,a.kind,budget(a),a.new,started_at=a.started_at,
-                                     wall_seconds=a.wall_seconds,reserve_seconds=a.reserve_seconds,mode=a.mode,until_reserve=a.until_reserve)
+                                     wall_seconds=a.wall_seconds,reserve_seconds=a.reserve_seconds,mode=a.mode,until_reserve=a.until_reserve,
+                                     paper_workflow=a.paper_workflow)
         report=summary(p,cfg,rows,not created)
+        if a.paper_workflow and not report['paper_workflow']:
+            report['workflow_notice']='当前是旧项目，保留原有方案。请按现有证据补审，不能追认事前登记。'
         import extras
         try: tools=extras.doctor()
         except (ValueError,OSError,RuntimeError) as err:tools={'note':'可选工具未查全，继续建项。'+str(err)}
@@ -185,6 +193,9 @@ def main():
         elif a.action in ('preflight','audit'):
             import postdraft
             resp=postdraft.perform(p,cfg,rows,a)
+        elif a.action in ('brief','rebuttal'):
+            import handoff
+            resp=handoff.perform(p,cfg,rows,a)
         else:
             import extras
             resp=extras.perform(p,cfg,rows,a)
